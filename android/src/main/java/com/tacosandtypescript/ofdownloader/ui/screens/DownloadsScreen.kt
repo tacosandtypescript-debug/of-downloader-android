@@ -20,11 +20,14 @@ import com.tacosandtypescript.ofdownloader.engine.MediaCandidate
 import com.tacosandtypescript.ofdownloader.engine.MediaKind
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import com.tacosandtypescript.ofdownloader.ui.isWideLayout
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -237,11 +240,9 @@ fun DownloadsScreen(
     val totalBytes = jobs.sumOf { it.bytesDone }
     val totalSaved = jobs.sumOf { it.doneItems }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    // Horizontal: resumen, nueva descarga y búsqueda a la izquierda; cola e historial a la derecha.
+    // Vertical: una sola columna, igual que antes. El contenido es el mismo en ambos casos.
+    val leadingItems: LazyListScope.() -> Unit = {
         item {
             val running = jobs.count { it.status == JobStatus.RUNNING }
             HeroHeader(
@@ -363,7 +364,8 @@ fun DownloadsScreen(
                 }
             }
         }
-
+    }
+    val trailingItems: LazyListScope.() -> Unit = {
         message?.let { text ->
             item {
                 val isError = text.contains("error", true) || text.contains("rechaz", true) || text.contains("válido", true) || text.contains("No se")
@@ -405,6 +407,31 @@ fun DownloadsScreen(
             item {
                 TextButton(onClick = { scope.launch { container.downloads.clearFinished() } }) { Text("Quitar terminadas del historial") }
             }
+        }
+    }
+    if (isWideLayout()) {
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            LazyColumn(
+                Modifier.weight(0.42f).fillMaxHeight(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                content = leadingItems,
+            )
+            LazyColumn(
+                Modifier.weight(0.58f).fillMaxHeight(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                content = trailingItems,
+            )
+        }
+    } else {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            leadingItems()
+            trailingItems()
         }
     }
 }

@@ -22,6 +22,8 @@ import com.tacosandtypescript.ofdownloader.share.ShareHelper
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -30,6 +32,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.grid.GridCells
+import com.tacosandtypescript.ofdownloader.ui.isWideLayout
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.filled.ChevronRight
@@ -213,7 +216,8 @@ private fun GalleryCreators(
         } else {
             LazyVerticalGrid(
                 state = creatorsGrid,
-                columns = GridCells.Fixed(1),
+                // Horizontal: los álbumes se reparten en columnas en vez de una tira estirada.
+                columns = if (isWideLayout()) GridCells.Adaptive(300.dp) else GridCells.Fixed(1),
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 contentPadding = PaddingValues(bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -327,10 +331,9 @@ fun CreatorGalleryScreen(
     val title = if (creatorId == GalleryRepository.FAVORITES) "Favoritos"
     else items.firstOrNull()?.let { it.creatorName.ifBlank { it.creatorUsername } } ?: "Creador"
 
-    Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    // Horizontal: cabecera, filtros y acciones a la izquierda (con desplazamiento) y la rejilla con todo el alto a la derecha.
+    // Antes la columna completa dejaba a la rejilla sin espacio en horizontal y no se veía ningún archivo.
+    val header: @Composable ColumnScope.() -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             TextButtonLike(text = "Volver", onClick = onBack)
             Text(
@@ -406,7 +409,8 @@ fun CreatorGalleryScreen(
             }
         }
         shareNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary) }
-
+    }
+    val gridArea: @Composable (Modifier) -> Unit = { gridModifier ->
         if (itemsLoaded != null && visible.isEmpty()) {
             EmptyState(when (tab) { 0 -> "No hay imágenes que mostrar."; 1 -> "No hay vídeos que mostrar."; else -> "No hay archivos que mostrar." })
         } else {
@@ -419,7 +423,7 @@ fun CreatorGalleryScreen(
             LazyVerticalGrid(
                 state = grid,
                 columns = GridCells.Adaptive(110.dp),
-                modifier = Modifier.fillMaxWidth().weight(1f),
+                modifier = gridModifier,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -435,6 +439,24 @@ fun CreatorGalleryScreen(
                     )
                 }
             }
+        }
+    }
+    if (isWideLayout()) {
+        Row(Modifier.fillMaxSize().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            Column(
+                Modifier.weight(0.34f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                content = header,
+            )
+            Box(Modifier.weight(0.66f).fillMaxHeight()) { gridArea(Modifier.fillMaxSize()) }
+        }
+    } else {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            header()
+            gridArea(Modifier.fillMaxWidth().weight(1f))
         }
     }
 

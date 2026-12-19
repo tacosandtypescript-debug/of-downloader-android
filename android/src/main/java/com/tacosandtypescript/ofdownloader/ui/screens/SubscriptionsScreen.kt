@@ -20,6 +20,10 @@ import com.tacosandtypescript.ofdownloader.ui.SkeletonCreatorCard
 import com.tacosandtypescript.ofdownloader.ui.StatusPill
 import com.tacosandtypescript.ofdownloader.ui.theme.Palette
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import com.tacosandtypescript.ofdownloader.ui.isWideLayout
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -101,10 +105,8 @@ fun SubscriptionsScreen(container: AppContainer, onConnect: () -> Unit, onOpenCr
     val vaultOpen = container.access.isGalleryUnlocked()
     val savedById = remember(saved, vaultOpen) { if (vaultOpen) saved.associate { it.creatorId to (it.imageCount + it.videoCount) } else emptyMap() }
 
-    LazyColumn(
-        Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    // Horizontal: cabecera, búsqueda y estado a la izquierda; la lista de creadores a la derecha.
+    val leadingItems: LazyListScope.() -> Unit = {
         item {
             HeroHeader("Creadores", "Tus suscripciones activas", Icons.Default.People, HeaderStyle.PULSE, status = if (busy) stage else null, busy = busy) {
                 IconButton(onClick = { request++ }, enabled = !busy) {
@@ -149,6 +151,8 @@ fun SubscriptionsScreen(container: AppContainer, onConnect: () -> Unit, onOpenCr
                 PremiumCard { EmptyStateView(Icons.Default.Search, "Sin resultados", "Ningún creador coincide con «${query.trim()}».") }
             }
         }
+    }
+    val trailingItems: LazyListScope.() -> Unit = {
         items(visible, key = { it.id }) { creator ->
  Box(Modifier.animateItem().appear(visible.indexOf(creator).coerceAtLeast(0))) {
             CreatorCardItem(
@@ -161,6 +165,26 @@ fun SubscriptionsScreen(container: AppContainer, onConnect: () -> Unit, onOpenCr
         
  }
 }
+    }
+    if (isWideLayout()) {
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            LazyColumn(
+                Modifier.weight(0.38f).fillMaxHeight(), contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp), content = leadingItems,
+            )
+            LazyColumn(
+                Modifier.weight(0.62f).fillMaxHeight(), contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp), content = trailingItems,
+            )
+        }
+    } else {
+        LazyColumn(
+            Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            leadingItems()
+            trailingItems()
+        }
     }
 }
 

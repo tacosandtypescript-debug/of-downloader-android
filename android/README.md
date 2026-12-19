@@ -63,7 +63,7 @@ adb install -r android/build/outputs/apk/debug/of-downloader-android-debug.apk
 Pruebas unitarias:
 
 ```bash
-./gradlew testUnlockCheckUnitTest
+./gradlew testDebugUnitTest
 ```
 
 ## Primer uso

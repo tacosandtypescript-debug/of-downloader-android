@@ -10,6 +10,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import com.tacosandtypescript.ofdownloader.ui.TwoPane
+import com.tacosandtypescript.ofdownloader.ui.isWideLayout
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +29,7 @@ import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Storage
@@ -121,12 +125,9 @@ fun HomeScreen(
     val files = creators.sumOf { it.imageCount + it.videoCount }
     val recent = jobs.sortedByDescending { it.updatedAt }.take(5)
 
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
+    // Horizontal: cabecera, cuenta y resúmenes a la izquierda; descargas, accesos y actividad a la derecha.
+    val leftPane: @Composable ColumnScope.() -> Unit = {
         AccountHeader(profile, connected, sessionInfo, onConnect)
-
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
             StatCard(Icons.Default.PhotoLibrary, "Archivos guardados", if (vaultOpen) files.toString() else mask, Palette.Accent, Modifier.weight(1f))
             StatCard(Icons.Default.People, "Creadores en galería", if (vaultOpen) creators.size.toString() else mask, Palette.Teal, Modifier.weight(1f))
@@ -135,7 +136,8 @@ fun HomeScreen(
             StatCard(Icons.Default.Storage, "Espacio usado", if (vaultOpen) formatBytes(storageBytes) else mask, Palette.Info, Modifier.weight(1f))
             StatCard(Icons.Default.CheckCircle, "Descargas completadas", if (vaultOpen) completed.toString() else mask, Palette.Success, Modifier.weight(1f))
         }
-
+    }
+    val rightPane: @Composable ColumnScope.() -> Unit = {
         SectionHeading("Descargas activas", if (active.isNotEmpty()) "Ver todas" else null, onDownloads)
         if (!vaultOpen) {
             PremiumCard {
@@ -186,6 +188,17 @@ fun HomeScreen(
             }
         }
     }
+    if (isWideLayout()) {
+        TwoPane(Modifier.fillMaxSize(), leftWeight = 0.42f, left = leftPane, right = rightPane)
+    } else {
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            leftPane()
+            rightPane()
+        }
+    }
 }
 
 @Composable
@@ -213,10 +226,14 @@ private fun AccountHeader(profile: Result<JSONObject>?, connected: Boolean, info
     ) {
     AmbientBackdrop(HeaderStyle.GLOW, active = connected && profile == null, modifier = Modifier.matchParentSize())
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-        Box(Modifier.size(56.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainer)) {
-            val avatar = me?.optString("avatar")?.takeIf { it.startsWith("https://") }
-            if (avatar != null) AsyncImage(model = avatar, contentDescription = "Tu foto", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            else if (connected && profile == null) Skeleton(Modifier.fillMaxSize(), CircleShape)
+        // Avatar propio de OF Downloader: ya no se carga la imagen de perfil que sirve la plataforma.
+        Box(
+            Modifier.size(56.dp).clip(CircleShape)
+                .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Palette.Accent, Palette.AccentDeep))),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (connected && profile == null) Skeleton(Modifier.fillMaxSize(), CircleShape)
+            else Icon(Icons.Default.Lock, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text("Tu centro multimedia privado", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
