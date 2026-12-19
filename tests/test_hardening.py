@@ -2,15 +2,10 @@
 
 import io
 import json
-import socket
-import threading
 import unittest
 from contextlib import redirect_stdout
-from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
-from urllib.error import HTTPError
-from urllib.request import Request, urlopen
 
 import ofbackup_cli
 from backend import auth as backend_auth
@@ -19,126 +14,43 @@ from backend import constants
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def _free_port() -> int:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-        sock.bind(("127.0.0.1", 0))
-        return sock.getsockname()[1]
+class NoLocalNetworkTransferTests(unittest.TestCase):
+    """El envío por Wi-Fi/red local se eliminó: la sesión solo llega por QR o archivo."""
 
+    REMOVED = (
+        "receive_credentials_locally",
+        "receiver_origin_allowed",
+        "print_receiver_qr",
+        "local_network_ip",
+    )
 
-def _post(url: str, payload: dict, origin: str | None = None) -> tuple[int, dict]:
-    data = json.dumps(payload).encode("utf-8")
-    request = Request(url, data=data, method="POST")
-    request.add_header("Content-Type", "application/json")
-    if origin is not None:
-        request.add_header("Origin", origin)
-    try:
-        with urlopen(request, timeout=5) as response:
-            return response.status, json.loads(response.read().decode("utf-8"))
-    except HTTPError as error:
-        body = error.read().decode("utf-8")
-        return error.code, (json.loads(body) if body else {})
+    def test_cli_ya_no_tiene_receptor_local(self):
+        for name in self.REMOVED:
+            self.assertFalse(hasattr(ofbackup_cli, name), name)
+            self.assertFalse(hasattr(backend_auth, name), name)
+        self.assertFalse(hasattr(backend_auth.AuthService, "start_local_receiver"))
 
+    def test_comando_recibir_cookie_ya_no_existe(self):
+        text = Path(ofbackup_cli.__file__).read_text(encoding="utf-8")
+        for command in ("recibir-cookie", "receive-cookie"):
+            self.assertNotIn(command, text, command)
 
-class ReceiverOriginTests(unittest.TestCase):
-    def test_sin_cabecera_origin_se_permite(self):
-        self.assertTrue(ofbackup_cli.receiver_origin_allowed(None))
-        self.assertTrue(ofbackup_cli.receiver_origin_allowed(""))
+    def test_codigo_fuente_sin_servidor_ni_escaneo_de_ip(self):
+        root = Path(ofbackup_cli.__file__).parent
+        forbidden = ("8765", "/discover", "ThreadingHTTPServer", "BaseHTTPRequestHandler",
+                     "Enviar a OF Downloader", "Buscar OF Downloader")
+        for rel in ("ofbackup_cli.py", "backend/auth.py", "extension/popup/exporter.js",
+                    "extension/popup/exporter.html", "extension/lib/export-data.js",
+                    "extension/lib/qr-transfer.js"):
+            text = (root / rel).read_text(encoding="utf-8")
+            for token in forbidden:
+                self.assertNotIn(token, text, f"{rel}: {token}")
 
-    def test_extensiones_permitidas(self):
-        for origin in (
-            "chrome-extension://abcdefghijklmnop",
-            "moz-extension://11111111-2222-3333-4444-555555555555",
-            "safari-web-extension://ABCDEF",
-        ):
-            self.assertTrue(ofbackup_cli.receiver_origin_allowed(origin), origin)
-
-    def test_onlyfans_permitido(self):
-        self.assertTrue(ofbackup_cli.receiver_origin_allowed("https://onlyfans.com"))
-        self.assertTrue(
-            ofbackup_cli.receiver_origin_allowed("https://www.onlyfans.com")
-        )
-
-    def test_webs_de_terceros_bloqueadas(self):
-        for origin in (
-            "https://evil.example",
-            "http://localhost:3000",
-            "https://onlyfans.com.evil.example",
-            "https://notonlyfans.com",
-            "null",
-        ):
-            self.assertFalse(ofbackup_cli.receiver_origin_allowed(origin), origin)
-
-
-class ReceiverEndpointTests(unittest.TestCase):
-    """Comprueba el receptor real: rechaza webs ajenas y acepta la extensión."""
-
-    def test_pair_y_upload_con_origen_de_extension(self):
-        port = _free_port()
-        captured: list[dict] = []
-        output = io.StringIO()
-        with mock.patch.object(
-            ofbackup_cli, "save_credentials", lambda values, username="": captured.append(values)
-        ):
-            with redirect_stdout(output):
-                worker = threading.Thread(
-                    target=ofbackup_cli.receive_credentials_locally,
-                    kwargs={"port": port, "timeout": 20},
-                    daemon=True,
-                )
-                worker.start()
-                try:
-                    base = f"http://127.0.0.1:{port}"
-                    # Margen amplio para runners de CI lentos (macOS tarda en
-                    # arrancar el primer socket).
-                    deadline = datetime.now().timestamp() + 15
-                    while True:
-                        try:
-                            urlopen(base + "/discover", timeout=1).read()
-                            break
-                        except OSError:
-                            if datetime.now().timestamp() > deadline:
-                                self.fail("El receptor no arrancó a tiempo.")
-                            threading.Event().wait(0.05)
-
-                    # Una web cualquiera no puede emparejarse...
-                    status, _ = _post(base + "/pair", {}, origin="https://evil.example")
-                    self.assertEqual(status, 403)
-                    # ...pero la extensión sí.
-                    status, body = _post(
-                        base + "/pair", {}, origin="chrome-extension://abcdefghijklmnop"
-                    )
-                    self.assertEqual(status, 200)
-                    token = body["token"]
-
-                    # Token incorrecto: rechazado.
-                    status, _ = _post(
-                        base + "/upload",
-                        {"token": "incorrecto", "auth": {}},
-                        origin="chrome-extension://abcdefghijklmnop",
-                    )
-                    self.assertEqual(status, 403)
-
-                    values = {
-                        "format": "ofbackup-auth",
-                        "version": 1,
-                        "created_at": datetime.now(timezone.utc).isoformat(),
-                        "auth": {
-                            "sess": "sess-de-prueba",
-                            "auth_id": "123456",
-                            "x-bc": "xbc-de-prueba",
-                            "user_agent": "UA/1.0",
-                        },
-                    }
-                    status, _ = _post(
-                        base + "/upload",
-                        {"token": token, "auth": values},
-                        origin="chrome-extension://abcdefghijklmnop",
-                    )
-                    self.assertEqual(status, 200)
-                    self.assertEqual(len(captured), 1)
-                    self.assertEqual(captured[0]["auth_id"], "123456")
-                finally:
-                    worker.join(timeout=25)
+    def test_manifest_sin_permiso_http_general(self):
+        root = Path(ofbackup_cli.__file__).parent
+        manifest = json.loads((root / "extension/manifest.json").read_text(encoding="utf-8"))
+        self.assertNotIn("http://*/*", manifest["host_permissions"])
+        self.assertTrue(all("onlyfans.com" in item for item in manifest["host_permissions"]))
 
 
 class ConstantSourceTests(unittest.TestCase):

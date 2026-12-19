@@ -26,7 +26,6 @@ __all__ = [
     "get_auth_service",
     "import_credentials_file",
     "UserError",
-    "receive_credentials_locally",
     "require_credentials",
     "test_credentials",
 ]
@@ -91,13 +90,6 @@ class AuthService:
     def test_credentials(self, timeout: int = 60) -> int:
         return _cli().test_credentials(timeout=timeout)
 
-    def start_local_receiver(
-        self, port: int = 8765, timeout: int = 300, *, show_qr: bool = False
-    ) -> int:
-        return _cli().receive_credentials_locally(
-            port=port, timeout=timeout, show_qr=show_qr
-        )
-
 
 _auth_service: AuthService | None = None
 
@@ -127,7 +119,3 @@ def import_credentials_file(path) -> None:
 
 def test_credentials(timeout: int = 60) -> int:
     return _cli().test_credentials(timeout=timeout)
-
-
-def receive_credentials_locally(*, port: int = 8765, show_qr: bool = False) -> int:
-    return _cli().receive_credentials_locally(port=port, show_qr=show_qr)

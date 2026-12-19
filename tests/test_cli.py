@@ -268,7 +268,7 @@ class ThemeTests(unittest.TestCase):
             rendered.index("[3] Publicacion"),
         )
         self.assertIn("[10] Drive", rendered)
-        self.assertIn("[11] Recibir cookie", rendered)
+        self.assertNotIn("Recibir cookie", rendered)
         self.assertNotIn("Probar búsqueda de perfil", rendered)
 
     def test_menu_option_one_uses_subscription_picker(self):
@@ -955,13 +955,6 @@ class DownloadTests(unittest.TestCase):
         self.assertIn("OFBackup-auth.json", rendered)
         self.assertIn("of importar", rendered)
         self.assertNotIn("sess=", rendered)
-
-    def test_receive_cookie_command_starts_local_receiver(self):
-        with mock.patch.object(
-            ofbackup_cli, "receive_credentials_locally", return_value=0
-        ) as receiver:
-            self.assertEqual(ofbackup_cli.main(["recibir-cookie", "9876", "--qr"]), 0)
-        receiver.assert_called_once_with(port=9876, show_qr=True)
 
     def test_download_user_does_not_force_normal_only(self):
         with (

@@ -4,15 +4,11 @@
 from __future__ import annotations
 
 import hashlib
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 import platform
 import re
-import secrets
 import shutil
-import socket
-import socketserver
 import subprocess
 import sys
 import time
@@ -20,7 +16,7 @@ import urllib.error
 import urllib.request
 import webbrowser
 from queue import Empty, Queue
-from threading import Event, Lock, Thread
+from threading import Event, Thread
 from datetime import datetime
 from http.cookies import SimpleCookie
 from pathlib import Path
@@ -632,282 +628,6 @@ def import_credentials_file(path: Path) -> None:
             "si todavía aparece."
         )
     print("Comprueba ahora la sesión ejecutando: of probar")
-
-
-def local_network_ip() -> str:
-    try:
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
-            sock.connect(("8.8.8.8", 80))
-            return sock.getsockname()[0]
-    except OSError:
-        return "127.0.0.1"
-
-
-def print_receiver_qr(value: str) -> bool:
-    executable = shutil.which("qrencode")
-    if not executable:
-        print("QR: no disponible. En Termux se instala con: pkg install qrencode")
-        return False
-    completed = subprocess.run([executable, "-t", "ANSIUTF8", value], check=False)
-    if completed.returncode != 0:
-        print("QR: no se pudo dibujar en esta terminal.")
-        return False
-    return True
-
-
-# Orígenes autorizados a leer las respuestas del receptor local. Solo la
-# extensión (o una página de OnlyFans donde corre su content script) puede
-# emparejarse; cualquier otra web queda bloqueada.
-RECEIVER_ALLOWED_ORIGIN_SCHEMES = frozenset(
-    {
-        "chrome-extension",
-        "moz-extension",
-        "ms-browser-extension",
-        "safari-web-extension",
-    }
-)
-RECEIVER_ALLOWED_ORIGIN_HOSTS = ("onlyfans.com", "of.live")
-
-
-def receiver_origin_allowed(origin: str | None) -> bool:
-    """Indica si una cabecera Origin puede usar el receptor local.
-
-    Sin Origin (curl, apps nativas) se permite, porque no hay una web de
-    terceros que pueda leer la respuesta. Con Origin solo se aceptan
-    extensiones de navegador y dominios de OnlyFans.
-    """
-    if not origin:
-        return True
-    try:
-        parsed = urlparse(origin)
-    except ValueError:
-        return False
-    scheme = (parsed.scheme or "").lower()
-    host = (parsed.hostname or "").lower()
-    if scheme in RECEIVER_ALLOWED_ORIGIN_SCHEMES:
-        return True
-    if scheme in {"http", "https"}:
-        return any(
-            host == domain or host.endswith("." + domain)
-            for domain in RECEIVER_ALLOWED_ORIGIN_HOSTS
-        )
-    return False
-
-
-class _ReceiverHTTPServer(ThreadingHTTPServer):
-    """Servidor del receptor sin resolución inversa de DNS.
-
-    HTTPServer.server_bind() llama a socket.getfqdn(), que en macOS puede
-    tardar decenas de segundos (mDNSResponder) y retrasaba la apertura del
-    receptor hasta agotar el tiempo de espera.
-    """
-
-    def server_bind(self) -> None:
-        socketserver.TCPServer.server_bind(self)
-        host, port = self.server_address[:2]
-        self.server_name = host
-        self.server_port = port
-
-
-def receive_credentials_locally(
-    port: int = 8765, timeout: int = 300, *, show_qr: bool = False
-) -> int:
-    code = f"{secrets.randbelow(1_000_000):06d}"
-    pair_token = secrets.token_urlsafe(18)
-    received: dict[str, object] = {"done": False, "error": "", "paired": False}
-    # El token de emparejamiento solo es válido desde la IP que lo solicitó.
-    paired_ip: str | None = None
-    state_lock = Lock()
-
-    def _secret_matches(value: object, expected: str) -> bool:
-        try:
-            return secrets.compare_digest(str(value), expected)
-        except TypeError:
-            return False
-
-    class ReceiverHandler(BaseHTTPRequestHandler):
-        server_version = "OFDownloaderCookieReceiver/1.0"
-
-        def log_message(self, _format: str, *_args: object) -> None:
-            return
-
-        def _origin(self) -> str:
-            return self.headers.get("Origin", "")
-
-        def _origin_allowed(self) -> bool:
-            return receiver_origin_allowed(self._origin())
-
-        def _send_json(self, status: int, payload: dict[str, object]) -> None:
-            body = json.dumps(payload).encode("utf-8")
-            self.send_response(status)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Cache-Control", "no-store")
-            origin = self._origin()
-            # Se refleja el origen concreto de la extensión, nunca "*": con
-            # "*" cualquier web abierta en el navegador podía leer /pair y
-            # quedarse con el token de emparejamiento.
-            if origin and receiver_origin_allowed(origin):
-                self.send_header("Access-Control-Allow-Origin", origin)
-                self.send_header("Vary", "Origin")
-                self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
-                self.send_header("Access-Control-Allow-Headers", "Content-Type")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-
-        def do_OPTIONS(self) -> None:  # noqa: N802
-            if not self._origin_allowed():
-                self._send_json(403, {"ok": False, "error": "origen no permitido"})
-                return
-            self._send_json(200, {"ok": True})
-
-        def do_GET(self) -> None:  # noqa: N802
-            if not self._origin_allowed():
-                self._send_json(403, {"ok": False, "error": "origen no permitido"})
-                return
-            if self.path.rstrip("/") == "/discover":
-                self._send_json(
-                    200,
-                    {
-                        "ok": True,
-                        "app": "OF Downloader",
-                        "version": APP_VERSION,
-                        "pairing": True,
-                    },
-                )
-                return
-            self._send_json(
-                200,
-                {
-                    "ok": True,
-                    "app": "OF Downloader",
-                    "version": APP_VERSION,
-                    "message": "Receptor activo. Envia POST /upload con code y auth.",
-                },
-            )
-
-        def do_POST(self) -> None:  # noqa: N802
-            if not self._origin_allowed():
-                self._send_json(403, {"ok": False, "error": "origen no permitido"})
-                return
-            if self.path.rstrip("/") == "/pair":
-                length_header = self.headers.get("Content-Length", "0")
-                try:
-                    length = int(length_header)
-                except ValueError:
-                    length = 0
-                if length < 0 or length > MAX_AUTH_EXPORT_SIZE:
-                    self._send_json(413, {"ok": False, "error": "solicitud demasiado grande"})
-                    return
-                if length:
-                    self.rfile.read(length)
-                nonlocal paired_ip
-                with state_lock:
-                    paired_ip = self.client_address[0]
-                    received["paired"] = True
-                self._send_json(
-                    200,
-                    {
-                        "ok": True,
-                        "token": pair_token,
-                        "message": "Extension emparejada. Ya puedes enviar.",
-                    },
-                )
-                print("\n✓ Extension encontrada en la red local.")
-                print("Esperando que envie los datos de acceso...")
-                return
-            if self.path.rstrip("/") != "/upload":
-                self._send_json(404, {"ok": False, "error": "ruta invalida"})
-                return
-            length_header = self.headers.get("Content-Length", "0")
-            try:
-                length = int(length_header)
-            except ValueError:
-                self._send_json(400, {"ok": False, "error": "tamano invalido"})
-                return
-            if length <= 0 or length > MAX_AUTH_EXPORT_SIZE:
-                self._send_json(413, {"ok": False, "error": "archivo demasiado grande"})
-                return
-            try:
-                payload = json.loads(self.rfile.read(length).decode("utf-8"))
-            except (UnicodeDecodeError, json.JSONDecodeError):
-                self._send_json(400, {"ok": False, "error": "json invalido"})
-                return
-            if not isinstance(payload, dict):
-                self._send_json(400, {"ok": False, "error": "json invalido"})
-                return
-            # Comparación en tiempo constante y token ligado a la IP que se
-            # emparejó: otro equipo de la red no puede reutilizarlo.
-            valid_code = _secret_matches(payload.get("code", ""), code)
-            valid_token = (
-                paired_ip is not None
-                and self.client_address[0] == paired_ip
-                and _secret_matches(payload.get("token", ""), pair_token)
-            )
-            if not (valid_code or valid_token):
-                self._send_json(403, {"ok": False, "error": "codigo incorrecto"})
-                return
-            try:
-                values = parse_auth_export(payload.get("auth"))
-                save_credentials(values)
-            except UserError as exc:
-                message = str(exc)
-                received["error"] = message
-                self._send_json(400, {"ok": False, "error": message})
-                return
-            received["done"] = True
-            self._send_json(
-                200,
-                {
-                    "ok": True,
-                    "message": "Datos guardados. Ejecuta of probar.",
-                },
-            )
-
-    host = "0.0.0.0"
-    try:
-        server = _ReceiverHTTPServer((host, port), ReceiverHandler)
-    except OSError as exc:
-        raise UserError(f"No se pudo abrir el receptor local en puerto {port}: {exc}") from exc
-
-    server.timeout = 0.5
-    ip = local_network_ip()
-    base_url = f"http://{ip}:{port}"
-    quick_link = f"{base_url}/?code={code}"
-    expires_at = time.monotonic() + timeout
-    print("\nRECIBIR COOKIE LOCAL")
-    if extension_download_available():
-        extension_directory = extension_download_directory()
-        print(f"Extension / instructivo: {extension_directory}")
-        if not extension_directory.exists():
-            print("Aun no existe. Usa [12] para descargarla antes de continuar.")
-    print("1. Abre OnlyFans en el navegador donde esta la extension.")
-    print("2. Pulsa la extension y usa Buscar OF Downloader.")
-    print("3. Si no lo encuentra, pega el enlace rapido o usa URL local + codigo.")
-    print()
-    print(f"Enlace rapido: {quick_link}")
-    print(f"URL local:     {base_url}")
-    print(f"Codigo:    {code}")
-    print(f"Tiempo:    {timeout // 60} minutos")
-    if show_qr:
-        print("\nQR seguro: solo contiene enlace local + codigo temporal, no contiene cookie.")
-        print_receiver_qr(quick_link)
-    print()
-    print("Seguridad: un solo uso, solo responde a la extension.")
-    print("No imprime secretos y se apaga solo.")
-    print("Usalo en Wi-Fi de confianza o en hotspot propio.")
-    try:
-        while time.monotonic() < expires_at and not received["done"]:
-            server.handle_request()
-    finally:
-        server.server_close()
-    if received["done"]:
-        print("\n✓ Archivo recibido y datos de acceso guardados.")
-        print("Solo se conservaron sess, auth_id, x-bc y User-Agent.")
-        print("Comprueba ahora la sesion ejecutando: of probar")
-        return 0
-    print("\nNo se recibio ningun archivo antes de que venciera el tiempo.")
-    return 1
 
 
 def user_supplied_path(value: str) -> Path:
@@ -2975,10 +2695,10 @@ def write_extension_instructions(directory: Path) -> Path:
         "4. Elige manifest.json dentro de la carpeta descomprimida.\n\n"
         "CONECTAR LA CUENTA\n"
         "1. Abre OnlyFans en el navegador donde instalaste la extension.\n"
-        "2. En OF Downloader elige [11] Recibir cookie desde extension.\n"
-        "3. Pulsa Buscar OF Downloader en mi red desde la extension.\n"
-        "4. Cuando lo encuentre, pulsa Enviar a OF Downloader.\n"
-        "5. Si no lo encuentra, usa el enlace, URL local y codigo de [11].\n\n"
+        "2. Pulsa la extension y guarda OFBackup-auth.json.\n"
+        "3. En este equipo ejecuta of importar para importar ese archivo.\n"
+        "4. Para el telefono Android usa Generar QR en la extension e\n"
+        "   Importar sesion mediante QR en la app (sin red).\n\n"
         "SEGURIDAD\n"
         "No compartas OFBackup-auth.json ni capturas con cookies o codigos.\n",
         encoding="utf-8",
@@ -3037,7 +2757,7 @@ def download_cookie_extension() -> int:
         return 1
     print(f"\n✓ Extension descargada: {archive}")
     print(f"✓ Instructivo guardado: {instructions}")
-    print("Despues de instalarla, vuelve al menu y usa [11] Recibir cookie desde extension.")
+    print("Despues de instalarla, vuelve al menu y usa [4] para importar OFBackup-auth.json.")
     try:
         webbrowser.open(directory.as_uri(), new=2)
     except webbrowser.Error:
@@ -3129,7 +2849,6 @@ def menu() -> int:
         menu_option("8", update_label)
         menu_option("9", "Actualizar motor")
         menu_option("10", "Drive")
-        menu_option("11", "Recibir cookie")
         if extension_download_available():
             menu_option("12", "Descargar extension")
         if desktop_dashboard_available():
@@ -3162,8 +2881,6 @@ def menu() -> int:
                 result = test_credentials()
                 if result == IMPORT_REQUEST_EXIT:
                     return IMPORT_REQUEST_EXIT
-            elif choice == "11":
-                receive_credentials_locally(show_qr=True)
             elif choice == "12" and extension_download_available():
                 download_cookie_extension()
             elif choice == "13" and desktop_dashboard_available():
@@ -3209,8 +2926,6 @@ def print_help() -> None:
   of importar                      Importar OFBackup-auth.json
   of importar RUTA                 Importar el archivo directamente
   of dashboard                     Abrir dashboard local (solo PC)
-  of recibir-cookie                Recibir acceso desde la extension en red local
-  of recibir-cookie --qr           Recibir acceso y mostrar QR seguro
   of cookie ayuda                  Ver como exportar y mover OFBackup-auth.json
   of probar                        Comprobar la cookie sin descargar contenido
   of probar-perfil USUARIO          Comprobar si OnlyFans devuelve un perfil
@@ -3244,17 +2959,11 @@ extension OF Downloader Exporter.
 En el navegador donde ya abriste OnlyFans:
 1. Abre OnlyFans e inicia sesion.
 2. Pulsa la extension OF Downloader Exporter.
-3. Puedes exportar OFBackup-auth.json o enviarlo directo con of recibir-cookie.
+3. Pulsa Guardar archivo (importacion manual) y importa OFBackup-auth.json
+   con of importar.
 
-Envio local directo:
-1. En este equipo ejecuta:
-  of recibir-cookie --qr
-2. La app mostrara enlace rapido, URL local, codigo temporal y QR seguro.
-3. En la extension usa Enviar a OF Downloader.
-4. Pega el enlace rapido. Si no puedes, usa URL local + codigo.
-
-Ese modo funciona solo en la misma Wi-Fi o hotspot, dura 5 minutos y es de un
-solo uso. No imprime secretos.
+Para el telefono Android hay una via sin red: Generar QR en la extension e
+Importar sesion mediante QR en la app OF Downloader.
 
 Para pasarlo a otro equipo:
 - PC a movil: cable USB, Google Drive, Nearby Share, Telegram guardado como
@@ -3312,10 +3021,6 @@ def main(argv: list[str] | None = None) -> int:
                 raise UserError("Falta la ruta temporal del archivo seleccionado.")
             import_credentials_file(Path(argv[1]))
             return 0
-        if command in {"recibir-cookie", "recibir", "receive-cookie"}:
-            show_qr = "--qr" in argv or "qr" in argv
-            port = next((int(arg) for arg in argv[1:] if arg.isdigit()), 8765)
-            return receive_credentials_locally(port=port, show_qr=show_qr)
         if command in {"dashboard", "panel", "web"}:
             port = next((int(arg) for arg in argv[1:] if arg.isdigit()), 8766)
             return open_dashboard(port=port)

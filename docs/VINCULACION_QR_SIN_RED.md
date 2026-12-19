@@ -72,7 +72,7 @@ El teléfono muestra un QR con una clave pública **ECDH P-256 efímera** (el pa
 
 ## 5. Experiencia
 
-- **PC:** «Exportar sesión mediante QR» → aviso de qué se exporta → «Generar QR». Aparecen el QR (o la secuencia animada con numeración), el código, una cuenta atrás de 2 min y «Cancelar».
+- **PC:** «Generar QR para vincular OF Downloader». Aparecen el QR (o la secuencia animada con numeración), el código, una cuenta atrás de 2 min y «Cancelar».
 - **Teléfono:** «Importar sesión mediante QR» → lector con marco y contador «2 de 5» → «Escribe el código del PC» → vista previa de la cuenta con «Confirmar y guardar» → «Sesión importada correctamente».
 - La confirmación y el aviso de reemplazo son los que ya existen en `ConnectScreen`. **Una sesión nueva nunca sustituye a la actual sin confirmación**, y si algo falla la anterior sigue intacta.
 - La importación manual por archivo se conserva sin cambios.

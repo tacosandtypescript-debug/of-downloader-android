@@ -37,7 +37,7 @@
 - Funciona en Termux, Linux y Windows.
 - En Linux y Windows incluye un dashboard local para el navegador.
 - Conecta la cuenta usando la extensión `OF Downloader Exporter`.
-- Puede recibir la cookie desde la extensión por red local.
+- Importa la sesión desde el archivo `OFBackup-auth.json` de la extensión (el teléfono Android puede además recibirla por QR sin red).
 - Lista perfiles suscritos activos cuando OnlyFans los devuelve.
 - Descarga perfiles completos por usuario/enlace y publicaciones por enlace.
 - Incluye una variante nativa para a-Shell/iOS basada únicamente en Python
@@ -219,32 +219,19 @@ Flujo recomendado:
 of
 ```
 
-2. Elige:
-
-```text
-[11] Recibir cookie desde extension
-```
-
+2. Elige `[4] Importar OFBackup-auth.json`.
 3. Abre OnlyFans en el navegador donde instalaste la extensión.
-4. Abre la extensión `OF Downloader Exporter`.
-5. Pulsa **Buscar OF Downloader en mi red**.
-6. Si encuentra el celular/PC, pulsa **Enviar a OF Downloader**.
-7. Comprueba:
+4. Abre la extensión `OF Downloader Exporter` y pulsa **Guardar archivo (importación manual)**.
+5. Importa el archivo con `of importar RUTA` o con el selector.
+6. Comprueba:
 
 ```bash
 of probar
 ```
 
-Respaldo manual si la búsqueda no funciona:
-
-```bash
-of recibir-cookie
-of recibir-cookie --qr
-```
-
-Ese modo muestra enlace rápido, URL local y código temporal. El QR o enlace no
-contiene la cookie; solo sirve para vincular la extensión con OF Downloader. La
-cookie se envía aparte por red local y el servidor se cierra después de recibir.
+Para la app Android existe además una vía sin red: **Generar QR para vincular
+OF Downloader** en la extensión e **Importar sesión mediante QR** en la app.
+El QR va cifrado y el código de 12 caracteres se muestra aparte.
 
 ## Menú principal
 
@@ -523,7 +510,7 @@ la lógica que vive en `ofbackup_cli.py`, ya desincronizadas. No los uses: está
 pendientes de eliminar o de unificar con el CLI.
 
 `backend/auth.py` es una fachada de compatibilidad: la implementación de
-credenciales y del receptor local vive en `ofbackup_cli.py`, para que no haya
+credenciales vive en `ofbackup_cli.py`, para que no haya
 dos copias del mismo código sensible. Los valores compartidos (versión y
 app-token) están en `backend/constants.py`.
 

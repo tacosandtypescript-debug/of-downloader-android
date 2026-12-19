@@ -16,7 +16,7 @@
   };
 </script>
 <script type="module">
-  const html = await (await fetch("../popup/exporter.html")).text();
+  const html = await (await fetch("../popup/exporter.html", { cache: "no-store" })).text();
   document.querySelector("#mount").innerHTML = new DOMParser().parseFromString(html, "text/html").body.innerHTML;
-  await import("../popup/exporter.js");
+  await import("../popup/exporter.js?v=" + Date.now());
 </script>

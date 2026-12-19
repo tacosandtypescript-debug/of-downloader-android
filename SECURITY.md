@@ -25,7 +25,7 @@ valor por defecto.
 
 Superficies que conviene revisar antes de reportar:
 
-- `ofbackup_cli.py` — receptor HTTP local que recibe la cookie desde la extensión.
+- `ofbackup_cli.py` — CLI de escritorio/Termux (importa `OFBackup-auth.json`; ya no tiene receptor de red).
 - `backend/web_dashboard.py` — dashboard local (solo `127.0.0.1`, con token).
 - `backend/auth.py` — fachada de credenciales.
 - `android/` — app Android nativa (Kotlin), sin WebView.
@@ -45,19 +45,21 @@ Incluye:
 3. Pasos para reproducirlo, sin credenciales reales.
 4. Impacto que crees que tiene.
 
-## Modelo de confianza del receptor local
+## Transferencia de sesión extensión → app
 
-El receptor escucha en la red local porque la extensión del navegador necesita
-enviarle la cookie. Sus defensas son:
+No existe ningún receptor ni servidor de red local: se eliminó el envío por
+Wi-Fi. La sesión llega a la app Android solo por QR y cámara (sin red):
 
-- Solo acepta peticiones de extensiones de navegador o de OnlyFans; cualquier
-  web de terceros recibe `403` y no puede leer la respuesta de `/pair`.
-- Compara el código y el token en tiempo constante.
-- El token de emparejamiento solo vale desde la IP que lo pidió.
-- Se apaga al primer uso correcto o al agotarse el tiempo.
+- El QR contiene el paquete cifrado con AES-256-GCM; la clave sale de un código
+  aleatorio de 12 caracteres (PBKDF2-HMAC-SHA256, 600.000 iteraciones) que se
+  muestra aparte y nunca va dentro del QR.
+- Cada transferencia caduca a los 3 minutos, admite 5 intentos de código y solo
+  puede importarse una vez.
+- La app pide confirmación antes de reemplazar una sesión existente.
+- Quien fotografíe el QR y el código a la vez podría descifrarlos: no los
+  muestres en público ni los compartas.
 
-Aun así, úsalo en una Wi-Fi de confianza o en tu propio hotspot y no lo dejes
-abierto más de lo necesario.
+La importación manual de `OFBackup-auth.json` sigue disponible.
 
 ## Buenas prácticas para usuarios
 

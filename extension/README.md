@@ -1,7 +1,7 @@
 # OF Downloader Exporter para Chrome
 
 Extensión local para Chrome o Chromium en PC. Genera `OFBackup-auth.json`,
-compatible con `of importar` y con el selector Android de OF Downloader.
+compatible con `of importar` y con el selector Android de OF Downloader. Además vincula la app Android mediante un QR cifrado, sin red.
 
 ## Instalar localmente
 
@@ -20,8 +20,8 @@ desde Chrome o Chromium en un PC.
 1. Inicia sesión en OnlyFans desde Chrome.
 2. Abre `https://onlyfans.com`.
 3. Pulsa el icono de `OF Downloader Exporter`.
-4. Pulsa `Exportar acceso`.
-5. Chrome guardará `OFBackup-auth.json` en Descargas.
+4. Pulsa `Generar QR para vincular OF Downloader`, escanea el QR con OF Downloader (Importar sesión mediante QR) y escribe el código de 12 caracteres que se muestra aparte.
+5. Alternativa manual: `Guardar archivo (importación manual)` guarda `OFBackup-auth.json` en Descargas.
 
 El archivo contiene solo `sess`, `auth_id`, `x-bc` y `User-Agent`.
 

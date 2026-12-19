@@ -43,5 +43,5 @@ python -m venv .venv
 - [ ] Si tocas la interfaz, probaste el dashboard con `of dashboard`.
 - [ ] Describiste el cambio y cómo verificarlo.
 
-Los cambios que afecten a credenciales, al receptor local o al dashboard deben
+Los cambios que afecten a credenciales, a la transferencia por QR o al dashboard deben
 explicar su impacto de seguridad en la descripción del PR.

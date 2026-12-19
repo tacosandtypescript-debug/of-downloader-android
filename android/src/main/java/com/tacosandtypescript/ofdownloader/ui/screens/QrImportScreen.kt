@@ -152,7 +152,7 @@ fun QrImportFlow(container: AppContainer, onCredentials: (SessionCredentials) ->
             QrStep.SCAN -> {
                 Text("Escanea el QR del ordenador", style = MaterialTheme.typography.titleLarge, modifier = Modifier.fillMaxWidth())
                 Text(
-                    "En el ordenador abre la extensión y pulsa «Exportar sesión mediante QR». Apunta la cámara a la pantalla. " +
+                    "En el ordenador abre la extensión y pulsa «Generar QR para vincular OF Downloader». Apunta la cámara a la pantalla. " +
                         "Si hay varios QR, se muestran uno tras otro: déjalos pasar hasta que se completen todos. No hace falta Internet ni Wi-Fi.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth(),
                 )

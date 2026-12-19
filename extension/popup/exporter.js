@@ -4,10 +4,7 @@ import {
   EXPORT_FILENAME,
   buildExport,
   cookieValue,
-  isOnlyFansUrl,
-  normalizeReceiverUrl,
-  parseReceiverLink,
-  validateReceiverCode
+  isOnlyFansUrl
 } from "../lib/export-data.js";
 import { encodeQr } from "../lib/qr-encoder.js";
 import {
@@ -21,13 +18,7 @@ import {
 } from "../lib/qr-transfer.js";
 
 const button = document.querySelector("#export");
-const findReceiverButton = document.querySelector("#find-receiver");
-const sendLocalButton = document.querySelector("#send-local");
-const receiverLinkInput = document.querySelector("#receiver-link");
-const receiverUrlInput = document.querySelector("#receiver-url");
-const receiverCodeInput = document.querySelector("#receiver-code");
 const status = document.querySelector("#status");
-let pairedToken = "";
 
 function showStatus(message, kind = "") {
   status.textContent = message;
@@ -98,137 +89,6 @@ async function downloadExport(auth) {
   }
 }
 
-async function sendLocalExport(auth) {
-  const quickLink = receiverLinkInput.value.trim();
-  const receiver = quickLink
-    ? parseReceiverLink(quickLink)
-    : {
-        receiverUrl: normalizeReceiverUrl(receiverUrlInput.value),
-        code: pairedToken ? "" : validateReceiverCode(receiverCodeInput.value)
-      };
-  const response = await fetch(`${receiver.receiverUrl}/upload`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      code: receiver.code,
-      token: pairedToken,
-      auth: buildExport(auth)
-    })
-  });
-  let payload = {};
-  try {
-    payload = await response.json();
-  } catch (_error) {
-    payload = {};
-  }
-  if (!response.ok || !payload.ok) {
-    throw new Error(payload.error || "OF Downloader rechazo el envio local.");
-  }
-  return payload;
-}
-
-function candidateReceiverUrls() {
-  const urls = new Set([
-    "http://127.0.0.1:8765",
-    "http://localhost:8765",
-    "http://192.168.43.1:8765",
-    "http://172.20.10.1:8765",
-    "http://10.0.0.1:8765"
-  ]);
-  for (const prefix of ["192.168.1", "192.168.0", "192.168.43", "10.0.0"]) {
-    for (let host = 1; host <= 254; host += 1) {
-      urls.add(`http://${prefix}.${host}:8765`);
-    }
-  }
-  return [...urls];
-}
-
-async function fetchWithTimeout(url, options = {}, timeoutMs = 450) {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(url, { ...options, signal: controller.signal });
-  } finally {
-    clearTimeout(timeoutId);
-  }
-}
-
-async function pairReceiver(baseUrl) {
-  const response = await fetchWithTimeout(`${baseUrl}/pair`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ client: "OF Downloader Exporter" })
-  }, 1200);
-  const payload = await response.json();
-  if (!response.ok || !payload.ok || !payload.token) {
-    throw new Error("No se pudo emparejar con OF Downloader.");
-  }
-  pairedToken = payload.token;
-  receiverUrlInput.value = baseUrl;
-  receiverCodeInput.value = "";
-  receiverLinkInput.value = "";
-  return baseUrl;
-}
-
-async function findReceiver() {
-  const candidates = candidateReceiverUrls();
-  let index = 0;
-  const workers = Array.from({ length: 32 }, async () => {
-    while (index < candidates.length) {
-      const baseUrl = candidates[index];
-      index += 1;
-      try {
-        const response = await fetchWithTimeout(`${baseUrl}/discover`);
-        const payload = await response.json();
-        if (response.ok && payload.ok && payload.app === "OF Downloader") {
-          return await pairReceiver(baseUrl);
-        }
-      } catch (_error) {
-        continue;
-      }
-    }
-    return "";
-  });
-  for (const worker of workers) {
-    const found = await worker;
-    if (found) {
-      return found;
-    }
-  }
-  throw new Error("No encontre OF Downloader. Usa el enlace rapido manual.");
-}
-
-receiverLinkInput.addEventListener("input", () => {
-  const quickLink = receiverLinkInput.value.trim();
-  if (!quickLink) {
-    return;
-  }
-  try {
-    const receiver = parseReceiverLink(quickLink);
-    receiverUrlInput.value = receiver.receiverUrl;
-    receiverCodeInput.value = receiver.code;
-  } catch (_error) {
-    return;
-  }
-});
-
-findReceiverButton.addEventListener("click", async () => {
-  findReceiverButton.disabled = true;
-  sendLocalButton.disabled = true;
-  showStatus("Buscando OF Downloader en la red local...");
-  try {
-    const found = await findReceiver();
-    showStatus(`✓ Receptor encontrado: ${found}. Ya puedes enviar.`, "success");
-  } catch (error) {
-    showStatus(`✗ ${error.message || "No se encontro OF Downloader."}`, "error");
-  } finally {
-    findReceiverButton.disabled = false;
-    sendLocalButton.disabled = false;
-  }
-});
-
 button.addEventListener("click", async () => {
   button.disabled = true;
   showStatus("Leyendo la sesión local…");
@@ -243,21 +103,6 @@ button.addEventListener("click", async () => {
   }
 });
 
-sendLocalButton.addEventListener("click", async () => {
-  button.disabled = true;
-  sendLocalButton.disabled = true;
-  showStatus("Leyendo sesion y enviando a OF Downloader...");
-  try {
-    const auth = await collectAuth();
-    await sendLocalExport(auth);
-    showStatus("✓ Enviado y guardado en OF Downloader. Ahora ejecuta of probar.", "success");
-  } catch (error) {
-    showStatus(`✗ ${error.message || "No se pudo enviar."}`, "error");
-  } finally {
-    button.disabled = false;
-    sendLocalButton.disabled = false;
-  }
-});
 
 // ---- Exportar sesión mediante QR (sin red) -------------------------------------------------
 const qrStartButton = document.querySelector("#qr-start");
