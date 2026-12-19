@@ -1,0 +1,28 @@
+{
+ "descripcion": "Vectores sintéticos de OF Downloader QR v1. No corresponden a ninguna cuenta.",
+ "codigo": "7K3M9QX2V8TH",
+ "iteraciones": 600000,
+ "creado": 1800000000,
+ "ttl": 180,
+ "sal_hex": "000102030405060708090a0b0c0d0e0f",
+ "nonce_hex": "6465666768696a6b6c6d6e6f",
+ "sesion": [
+  "TESTsess0123456789abcdefgh",
+  "123456789",
+  "0123456789abcdef0123456789abcdef01234567",
+  "Mozilla/5.0 (X11; Linux x86_64) PruebaSintetica/1.0"
+ ],
+ "plano": "[\"TESTsess0123456789abcdefgh\",\"123456789\",\"0123456789abcdef0123456789abcdef01234567\",\"Mozilla/5.0 (X11; Linux x86_64) PruebaSintetica/1.0\"]",
+ "paquete_b64": "AWtJ0gAAtAABAgMEBQYHCAkKCwwNDg9kZWZnaGlqa2xtbm91oz8Py1N8YXnzEhBl82V8y1rCAjwuyy-8i7xz3DTnYhOyayKGxwHZlHWCyreUiV4TopUluDR6S0ew7Z1KbUlEhWCtYGQjJWcfHMk-rj-06rVIHdXnUEGysGIV7nZ0unfNhOqw_fS9aUagI5odJZF2x31LMNxJkXA_0l6LBiNGYxS3jz2zYOggtlrZXHCe_FyTiKmeq4OQQJK3Tw",
+ "paquete_sha256_8": "c41212b0",
+ "fragmentos_190": [
+  "OF1.1.2.c41212b0.AWtJ0gAAtAABAgMEBQYHCAkKCwwNDg9kZWZnaGlqa2xtbm91oz8Py1N8YXnzEhBl82V8y1rCAjwuyy-8i7xz3DTnYhOyayKGxwHZlHWCyreUiV4TopUluDR6S0ew7Z1KbUlEhWCtYGQjJWcfHMk-rj-06rVIHdXnUEGysGIV",
+  "OF1.2.2.c41212b0.7nZ0unfNhOqw_fS9aUagI5odJZF2x31LMNxJkXA_0l6LBiNGYxS3jz2zYOggtlrZXHCe_FyTiKmeq4OQQJK3Tw"
+ ],
+ "fragmentos_90": [
+  "OF1.1.4.c41212b0.AWtJ0gAAtAABAgMEBQYHCAkKCwwNDg9kZWZnaGlqa2xtbm91oz8Py1N8YXnzEhBl82V8",
+  "OF1.2.4.c41212b0.y1rCAjwuyy-8i7xz3DTnYhOyayKGxwHZlHWCyreUiV4TopUluDR6S0ew7Z1KbUlEhWCt",
+  "OF1.3.4.c41212b0.YGQjJWcfHMk-rj-06rVIHdXnUEGysGIV7nZ0unfNhOqw_fS9aUagI5odJZF2x31LMNxJ",
+  "OF1.4.4.c41212b0.kXA_0l6LBiNGYxS3jz2zYOggtlrZXHCe_FyTiKmeq4OQQJK3Tw"
+ ]
+}

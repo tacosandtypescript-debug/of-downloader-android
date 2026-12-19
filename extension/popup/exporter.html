@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>OF Downloader Exporter</title>
+    <link rel="stylesheet" href="exporter.css">
+  </head>
+  <body>
+    <main>
+      <div class="brand">
+        <img src="../icons/of-backup.svg" alt="">
+        <div>
+          <h1>OF Downloader Exporter</h1>
+          <p>Exportación local · QR sin red · Termux y Linux</p>
+        </div>
+      </div>
+
+      <ol>
+        <li>Inicia sesión en OnlyFans.</li>
+        <li>Deja que la página cargue por completo.</li>
+        <li>Pulsa el botón y después abre <code>of importar</code>.</li>
+      </ol>
+
+      <section class="qr-send" aria-label="Exportar sesión mediante QR">
+        <h2>Pasar la sesión al teléfono con un QR</h2>
+        <p>Sin Internet ni Wi-Fi: el teléfono lee el QR con la cámara. El QR va cifrado; el código de 12 caracteres se muestra aparte y lo escribes en el teléfono.</p>
+        <button id="qr-start" type="button">Exportar sesión mediante QR</button>
+        <div id="qr-panel" hidden>
+          <canvas id="qr-canvas" width="300" height="300" aria-label="Código QR cifrado"></canvas>
+          <p id="qr-step" class="qr-step"></p>
+          <p class="qr-label">Código para escribir en el teléfono</p>
+          <p id="qr-code" class="qr-code" aria-live="off"></p>
+          <p id="qr-timer" class="qr-timer"></p>
+          <button id="qr-cancel" type="button" class="secondary">Cancelar</button>
+        </div>
+      </section>
+
+      <button id="export" type="button">Exportar para OF Downloader</button>
+      <section class="local-send" aria-label="Enviar a OF Downloader">
+        <h2>Enviar directo por Wi-Fi</h2>
+        <p>En OF Downloader abre <strong>Recibir cookie desde extension</strong>. Luego pulsa buscar.</p>
+        <button id="find-receiver" type="button">Buscar OF Downloader en mi red</button>
+        <label>
+          Enlace rapido recomendado
+          <input id="receiver-link" type="url" inputmode="url" placeholder="http://192.168.1.35:8765/?code=123456">
+        </label>
+        <label>
+          URL local
+          <input id="receiver-url" type="url" inputmode="url" placeholder="http://192.168.1.35:8765">
+        </label>
+        <label>
+          Codigo
+          <input id="receiver-code" type="text" inputmode="numeric" maxlength="6" placeholder="123456">
+        </label>
+        <button id="send-local" type="button">Enviar a OF Downloader</button>
+      </section>
+      <p id="status" role="status" aria-live="polite"></p>
+      <p class="privacy">El archivo solo se guarda localmente o se envia a la URL local que escribas.</p>
+    </main>
+    <script type="module" src="exporter.js"></script>
+  </body>
+</html>
