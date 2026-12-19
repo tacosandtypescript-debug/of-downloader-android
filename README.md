@@ -80,7 +80,7 @@ Pantalla de resumen. Muestra el estado de la sesión, las estadísticas de la b�
 |---|---|---|
 | Estado de la sesión | Muestra si la sesión es válida, caducada, rechazada, incompleta o si hay un error de conexión. | ✅ Válida y error de red. ⏳ Caducada y rechazada solo en parte. |
 | Tarjetas de resumen | Archivos guardados, creadores en la galería, espacio usado y descargas completadas. | ✅ Se muestran en pantalla. |
-| Descargador rápido | Pegas el enlace de un vídeo, la app lo analiza y lo guarda **cifrado** en la bóveda, en el álbum «Descargador rápido». Admite enlaces directos a un archivo `.mp4`, `.m4v`, `.mov` o `.webm` servido por HTTPS. Los enlaces de X se reconocen, pero **no se descargan**: falta la integración con su API oficial. La bandeja guarda solo la forma del enlace sin parámetros; si cierras la app mientras descarga, la descarga queda interrumpida y hay que volver a pegar el enlace. | 🟡 Pendiente de comprobar en el dispositivo. |
+| Descargador rápido | Pegas el enlace de un vídeo, la app lo analiza y lo guarda **cifrado** en la bóveda, en el álbum «Descargador rápido». Admite enlaces directos a un archivo `.mp4`, `.m4v`, `.mov` o `.webm` servido por HTTPS. Los enlaces de X se reconocen, pero **no se descargan**: falta la integración con su API oficial. La bandeja guarda solo la forma del enlace sin parámetros; si cierras la app mientras descarga, la descarga queda interrumpida y hay que volver a pegar el enlace. | 🟡 Probado en el dispositivo: enlace directo guardado cifrado, repetición detectada, enlace de X rechazado con su motivo e historial conservado tras cerrar la app. **Sin comprobar:** cancelar una descarga en curso, reintentar tras una interrupción real y reproducir el vídeo guardado. |
 | Accesos rápidos | Llevan a Creadores, Galería y Descargas. El cuarto botón es «Conectar cuenta» o «Revisar conexión». | ✅ |
 
 ### Creadores
@@ -318,7 +318,7 @@ Los bytes se guardan **tal cual**: la app no recomprime, redimensiona ni convier
 - **Vertical**: barra de navegación inferior.
 - **Pantalla ancha** (a partir de 600 dp de ancho, en horizontal o en vertical): barra lateral de navegación y paneles de dos columnas.
 - Al girar, la app conserva el estado: se probó con Descargas tras dos giros. ✅
-- Verificado en horizontal: gesto de desbloqueo, teclado del PIN, Inicio, Descargas, Creadores y Ajustes. ✅ La vista de álbumes y el visor en horizontal **no están verificados**. ⏳
+- Verificado en horizontal: gesto de desbloqueo, teclado del PIN, Inicio (con el descargador rápido), Descargas, Creadores y Ajustes. ✅ La vista de álbumes y el visor en horizontal **no están verificados**. ⏳
 
 **Desbloqueo.** La animación muestra etapas reales del proceso: verificación, claves, bóveda, índice y acceso concedido. No muestra porcentajes inventados ni añade esperas artificiales. Con «reducir animaciones» activo en Android, las animaciones se reducen. 🟡
 
