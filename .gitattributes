@@ -1,0 +1,19 @@
+* text=auto
+
+*.sh           text eol=lf
+# Scripts sin extensión. El launcher de Termux debe llevar LF: bash en Android
+# falla con "bad interpreter" si el shebang termina en CR, y "* text=auto" no
+# protege del todo a un commit hecho desde Windows.
+launcher       text eol=lf
+*.py           text eol=lf
+*.json         text eol=lf
+*.md           text eol=lf
+*.txt          text eol=lf
+*.html         text eol=lf
+*.svg          text eol=lf
+*.gradle       text eol=lf
+*.properties   text eol=lf
+
+*.cmd          text eol=crlf
+*.bat          text eol=crlf
+*.ps1          text eol=crlf

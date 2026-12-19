@@ -1,0 +1,293 @@
+========================================
+        OF DOWNLOADER - INSTRUCCIONES
+========================================
+
+IMPORTANTE
+----------
+OF Downloader solo organiza contenido al que tu cuenta ya tenga acceso.
+No evita suscripciones ni muros de pago.
+
+
+TERMUX / ANDROID
+----------------
+1. Instala Termux desde F-Droid o GitHub, no desde Google Play.
+2. Instala Termux:API desde la misma fuente.
+3. En Termux ejecuta:
+
+   pkg update -y && pkg install -y git
+   git clone https://github.com/tacosandtypescript-debug/of-downloader.git
+   cd of-downloader
+   bash instalar-termux.sh
+
+La primera instalación puede tardar varios minutos. Prepara Debian, Python,
+FFmpeg y OF-Scraper.
+
+Para abrir el menú:
+
+   of
+
+Para importar la cookie con el selector:
+
+   of importar
+
+Para probarla:
+
+   of probar
+
+Para probar si un perfil se detecta bien:
+
+   of probar-perfil NOMBRE
+
+Para elegir desde tus perfiles suscritos activos:
+
+   of perfiles
+
+La opcion 1 del menu lista perfiles activos, incluye gratis cuando OnlyFans los
+devuelve, detecta posts/fotos/videos y pregunta antes de descargar el perfil
+completo.
+
+La descarga completa recorre Timeline, Archived, Pinned, Stories, Streams,
+Profile y Purchased, con todos los posts, reescaneo del perfil y sin cache de
+API. Los archivos existentes no se borran ni se vuelven a contar como nuevos.
+Durante la descarga veras una barra y contadores. En un perfil completo pulsa
+P y Enter para pausar, cambia de red y pulsa R y Enter para reanudar.
+
+La deteccion previa tambien consulta Purchased para contar contenido comprado o
+bloqueado cuando la sesion lo entrega. Si OnlyFans solo devuelve los totales,
+se mostrara "medios declarados" y "accesibles/bloqueados: no informado"; esto
+no significa que el perfil este vacio.
+
+En Linux y Termux los controles se ejecutan dentro de la CLI y solo aparecen
+durante la descarga, para no interferir con el menú. a-Shell no es compatible con OF-Scraper porque no ofrece el
+entorno de sockets/procesos que necesita el motor principal. El repositorio
+incluye ahora un motor nativo reducido en ios/ que usa Python estandar y descarga
+secuencialmente sin SSH ni Termux remoto. Consulta ios/README.md.
+
+
+a-SHELL / iOS NATIVO
+--------------------
+En a-Shell completo (no a-Shell mini) instala la variante local con:
+
+   curl -fsSL https://raw.githubusercontent.com/tacosandtypescript-debug/of-downloader/main/instalar-ios.sh | sh
+
+Después prepara el motor y abre el menú:
+
+   of compilar
+   of
+
+Si quieres revisar la instalación sin probar la sesión ni contactar OnlyFans:
+
+   of verificar-ios
+
+El motor iOS usa Python estándar y se compila localmente a bytecode; no intenta
+compilar OF-Scraper ni instalar extensiones C. Guarda los archivos dentro de
+Documents/OFDownloader y omite contenido bloqueado, DRM o formatos HLS/DASH.
+Mantén a-Shell abierto durante descargas largas.
+
+Para importar desde Archivos no es obligatorio conservar el nombre
+OFBackup-auth.json: `of importar` también detecta un JSON con nombre UUID en la
+carpeta actual, `~/Downloads` o `~/Documents`. Si el archivo está en otra
+carpeta, ejecuta `pickFolder`, selecciónala y usa `of importar ./archivo.json`.
+iOS no permite leer directamente la base privada de cookies de Chrome o Safari;
+transfiere el JSON mediante Archivos/AirDrop/iCloud y borra el original después.
+
+Logs visibles:
+
+   /root/storage/downloads/OFDownloader/ultima-descarga.log
+   /root/storage/downloads/OFDownloader/prueba-perfil.log
+   /root/storage/downloads/OFDownloader/perfiles-suscritos.log
+
+Código y motor instalado:
+
+   ~/.local/share/ofbackup           (desde Termux)
+   /root/.local/share/ofbackup       (dentro de Debian)
+
+Diagnóstico de "of probar" (no contiene los valores de la cookie):
+
+   ~/ofbackup-auth-test.log
+   tail -n 120 ~/ofbackup-auth-test.log
+
+
+LINUX
+-----
+1. En la terminal ejecuta:
+
+   sudo apt update && sudo apt install -y git
+   git clone https://github.com/tacosandtypescript-debug/of-downloader.git
+   cd of-downloader
+   bash instalar-linux.sh
+
+2. Abre la app con:
+
+   of
+
+Las descargas quedan en:
+
+   ~/Downloads/OFDownloader
+
+Dashboard web en Linux:
+
+   of dashboard
+
+O abre el menu y elige [13] Dashboard.
+El panel escucha solo en 127.0.0.1 y permite cargar OFBackup-auth.json,
+consultar perfiles y controlar la cola de descargas.
+
+
+WINDOWS
+-------
+1. Si no tienes Python 3.11 o 3.12, el instalador intentara poner Python 3.12
+   automaticamente con winget.
+2. Si no tienes FFmpeg, el instalador intentara ponerlo automaticamente con
+   winget.
+3. Si winget no esta disponible, instala Python 3.12 desde python.org y marca
+   "Add Python to PATH".
+4. Clona el repositorio:
+
+   git clone https://github.com/tacosandtypescript-debug/of-downloader.git
+   cd of-downloader
+
+5. Ejecuta:
+
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\instalar-windows.ps1
+
+6. Abre una terminal nueva y usa:
+
+   of
+
+Para importar el archivo de la extension:
+
+   of importar
+   of probar
+
+Las descargas quedan en:
+
+   %USERPROFILE%\Downloads\OFDownloader
+
+Dashboard web en Windows:
+
+   of dashboard
+
+O abre el menu y elige [13] Dashboard.
+El panel no aparece en Termux y bloquea navegadores moviles/tablets.
+
+
+EXTENSIÓN DEL NAVEGADOR
+-----------------------
+Repositorio de extensiones con Chrome y Firefox:
+
+   https://github.com/tacosandtypescript-debug/of-downloader-browser-extensions
+
+Descarga Chrome:
+
+   https://github.com/tacosandtypescript-debug/of-downloader-browser-extensions/raw/main/artifacts/of_downloader_exporter-chrome-1.0.6.zip
+
+Descarga Firefox:
+
+   https://github.com/tacosandtypescript-debug/of-downloader-browser-extensions/raw/main/artifacts/of_downloader_exporter-firefox-1.0.7.zip
+
+En Chrome:
+1. Descomprime el ZIP.
+2. Abre chrome://extensions.
+3. Activa Modo de desarrollador.
+4. Pulsa Cargar descomprimida.
+5. Selecciona la carpeta que contiene manifest.json.
+
+Si Chrome dice que falta el manifiesto, elegiste la carpeta equivocada.
+Selecciona la carpeta exacta donde está manifest.json.
+
+
+CONECTAR LA CUENTA
+------------------
+1. Abre OnlyFans en el navegador.
+2. Inicia sesión.
+3. Recarga la página.
+4. Pulsa OF Downloader Exporter.
+5. Exporta OFBackup-auth.json.
+6. Cárgalo con of importar.
+7. Comprueba con of probar.
+
+Ayuda desde la app:
+
+   of cookie ayuda
+
+Para pasarlo entre móvil y PC, mueve OFBackup-auth.json como archivo:
+
+   - cable USB
+   - Google Drive
+   - Nearby Share
+   - correo propio como archivo adjunto
+   - Telegram/WhatsApp como archivo, no como texto pegado
+
+Si el selector no abre:
+
+   of importar RUTA/OFBackup-auth.json
+
+La ruta puede estar en cualquier carpeta accesible por Termux, por ejemplo:
+
+   of importar "$HOME/storage/shared/Mis archivos/OFBackup-auth.json"
+
+El selector y la importación directa nunca sustituyen el archivo elegido por
+un JSON antiguo de Descargas. Al importar se muestran únicamente los tamaños
+de los cuatro campos, nunca sus valores.
+
+Envio directo sin mover archivo:
+
+   of recibir-cookie --qr
+
+La app muestra enlace rapido, URL local y codigo. En la extension usa Buscar
+OF Downloader en mi red. Si lo encuentra, pulsa Enviar a OF Downloader. Si no,
+pega el enlace rapido. Funciona en la misma Wi-Fi o hotspot y se apaga solo.
+
+La app conserva solo:
+
+   sess
+   auth_id
+   x-bc
+   User-Agent
+
+El resto del JSON se descarta.
+
+
+ACTUALIZAR
+----------
+Desde el menú usa:
+
+   8. Actualizar OF Downloader y reiniciar
+
+O desde terminal:
+
+   of actualizar-app
+
+Manual en Termux:
+
+   cd ~/of-downloader
+   git pull
+   bash instalar-termux.sh
+
+Si instalaste directamente con curl y no existe ~/of-downloader, actualización
+incremental (no reinstala Debian, Python ni FFmpeg):
+
+   curl -fsSL https://raw.githubusercontent.com/tacosandtypescript-debug/of-downloader/main/actualizar-termux.sh | bash
+
+El registro de esa actualización queda en ~/ofbackup-actualizacion.log. Si
+falla, comparte solo las últimas líneas con:
+
+   tail -n 100 ~/ofbackup-actualizacion.log
+
+No compartas el JSON de autenticación ni la cookie.
+
+Si Google Drive dice que falta rclone en Termux:
+
+   proot-distro login --shared-home ofbackup-debian -- apt-get update
+   proot-distro login --shared-home ofbackup-debian -- apt-get install -y rclone qrencode
+
+
+SEGURIDAD
+---------
+- No pegues cookies en chats ni capturas.
+- No publiques OFBackup-auth.json, config.json ni auth.json.
+- Borra OFBackup-auth.json después de importarlo.
+- Si una cookie se filtró, cierra esa sesión y genera otra.
+
+Lee README.md para la guía completa.
