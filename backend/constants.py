@@ -13,8 +13,8 @@ APP_VERSION = "2.17.11"
 # Versión de OF-Scraper fijada en requirements/*.txt.
 OFSCRAPER_VERSION = "3.14.7"
 
-# Token público de la aplicación web de OnlyFans. No es un secreto de usuario:
-# viaja en las peticiones de la web oficial y está publicado en Internet.
+# Identificador público de la aplicación, no una credencial: se envía en la cabecera app-token
+# de cada petición y no entra en la firma sign. Las reglas remotas pueden sustituirlo. Ver SECURITY.md.
 DEFAULT_APP_TOKEN = "33d57ade8c02dbc5a333db99ff9ae26a"
 
 # Formato del archivo de acceso exportado por la extensión del navegador.

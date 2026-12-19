@@ -14,6 +14,7 @@ from urllib.request import Request, urlopen
 from .config import RULES_PATH, _secure_write, load_auth
 
 
+# Identificador público de la aplicación (no es una credencial). Ver SECURITY.md.
 APP_TOKEN = "33d57ade8c02dbc5a333db99ff9ae26a"
 API_ROOT = "https://onlyfans.com/api2/v2"
 RULE_SOURCES = (

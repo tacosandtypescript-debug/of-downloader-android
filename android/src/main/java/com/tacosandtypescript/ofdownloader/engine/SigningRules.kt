@@ -30,6 +30,12 @@ data class SigningRules(
     }
 
     companion object {
+        /**
+         * Identificador público de la aplicación, no una credencial. Se envía en la cabecera `app-token` de cada
+         * petición y no entra en el cálculo de `sign` (SHA-1 de static_param, timestamp, ruta y auth_id). La
+         * autenticación de la cuenta la hacen `sess`, `auth_id` y `x-bc`, que vienen de la sesión importada y no
+         * están en el código. Se usa solo si las reglas remotas no traen `app-token`. Ver SECURITY.md.
+         */
         const val DEFAULT_APP_TOKEN = "33d57ade8c02dbc5a333db99ff9ae26a"
         private const val SHA1_HEX_LENGTH = 40
 
