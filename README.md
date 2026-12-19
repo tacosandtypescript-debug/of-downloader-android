@@ -74,13 +74,13 @@ La app tiene cinco secciones: **Inicio**, **Creadores**, **Descargas**, **Galer�
 
 ### Inicio
 
-Pantalla de resumen. Muestra el estado de la sesión, las estadísticas de la bóveda y accesos rápidos.
+Pantalla de resumen. Muestra el estado de la sesión, las estadísticas de la bóveda, el descargador rápido de enlaces y accesos rápidos.
 
 | Elemento | Qué hace | Estado |
 |---|---|---|
 | Estado de la sesión | Muestra si la sesión es válida, caducada, rechazada, incompleta o si hay un error de conexión. | ✅ Válida y error de red. ⏳ Caducada y rechazada solo en parte. |
 | Tarjetas de resumen | Archivos guardados, creadores en la galería, espacio usado y descargas completadas. | ✅ Se muestran en pantalla. |
-| Descargas activas | Lista de los trabajos en curso. | 🟡 |
+| Descargador rápido | Pegas el enlace de un vídeo, la app lo analiza y lo guarda **cifrado** en la bóveda, en el álbum «Descargador rápido». Admite enlaces directos a un archivo `.mp4`, `.m4v`, `.mov` o `.webm` servido por HTTPS. Los enlaces de X se reconocen, pero **no se descargan**: falta la integración con su API oficial. La bandeja guarda solo la forma del enlace sin parámetros; si cierras la app mientras descarga, la descarga queda interrumpida y hay que volver a pegar el enlace. | 🟡 Pendiente de comprobar en el dispositivo. |
 | Accesos rápidos | Llevan a Creadores, Galería y Descargas. El cuarto botón es «Conectar cuenta» o «Revisar conexión». | ✅ |
 
 ### Creadores

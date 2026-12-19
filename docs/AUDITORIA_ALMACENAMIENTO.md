@@ -53,9 +53,9 @@ Solo los archivos elegidos se descifran a una copia temporal en `cache/share/` y
 - Notificación de descargas: sin nombre de creador, sin miniaturas, visibilidad `SECRET`.
 - Borrado: sobrescritura con ceros + `delete()`. **En memoria flash/F2FS no garantiza el borrado físico**;
   el contenido ya estaba cifrado, que es la protección real.
-- `FLAG_SECURE` (capturas y «recientes») se aplica **solo en builds release**; en el build debug instalado
-  está desactivado a propósito (para poder documentar la interfaz). **Pendiente de tu decisión** si
-  quieres activarlo también en debug.
+- `FLAG_SECURE` (capturas y «recientes») está activo **siempre**, también en builds debug (`MainActivity`).
+  Por eso las capturas de pantalla salen en negro también en pruebas, y las capturas de documentación
+  deben hacerse con otro método.
 
 ## Resultados de la auditoría en el dispositivo de prueba
 | Prueba | Resultado |

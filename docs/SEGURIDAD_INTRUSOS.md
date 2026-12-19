@@ -46,7 +46,7 @@ En el dispositivo de prueba (Android 13), verificado a mano:
 ## Límites honestos
 - Solo cuentan los fallos del PIN de la **app**; los fallos del PIN de la galería no generan incidentes.
 - La base Room (metadatos de descargas) sigue sin cifrar.
-- FLAG_SECURE solo en builds release (el debug lo omite).
+- FLAG_SECURE activo siempre, también en builds debug.
 - La foto depende del comportamiento de la cámara del dispositivo; puede salir oscura o fallar.
 - No probado: «Cambiar PIN» ni biometría de la app en este ciclo; sin compartir a otra app.
 - Con ≥5 fallos seguidos entra el retardo exponencial del PIN (existente) y la pantalla sigue mostrando solo «Contraseña incorrecta».
