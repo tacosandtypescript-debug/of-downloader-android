@@ -39,18 +39,10 @@ class NoLocalNetworkTransferTests(unittest.TestCase):
         root = Path(ofbackup_cli.__file__).parent
         forbidden = ("8765", "/discover", "ThreadingHTTPServer", "BaseHTTPRequestHandler",
                      "Enviar a OF Downloader", "Buscar OF Downloader")
-        for rel in ("ofbackup_cli.py", "backend/auth.py", "extension/popup/exporter.js",
-                    "extension/popup/exporter.html", "extension/lib/export-data.js",
-                    "extension/lib/qr-transfer.js"):
+        for rel in ("ofbackup_cli.py", "backend/auth.py"):
             text = (root / rel).read_text(encoding="utf-8")
             for token in forbidden:
                 self.assertNotIn(token, text, f"{rel}: {token}")
-
-    def test_manifest_sin_permiso_http_general(self):
-        root = Path(ofbackup_cli.__file__).parent
-        manifest = json.loads((root / "extension/manifest.json").read_text(encoding="utf-8"))
-        self.assertNotIn("http://*/*", manifest["host_permissions"])
-        self.assertTrue(all("onlyfans.com" in item for item in manifest["host_permissions"]))
 
 
 class ConstantSourceTests(unittest.TestCase):

@@ -74,7 +74,9 @@ def main():
         for m in range(8):
             ver, filas = matriz(t, m)
             ref.append({"texto": t, "mascara": m, "version": ver, "filas": filas})
-    destinos = [(os.path.join(RAIZ, "extension", "tests"), True)]
+    # La extensión vive en su propio repositorio (of-downloader-browser-extensions, carpeta
+    # chrome/tests). Define OF_EXTENSION_TESTS para regenerar también allí sus vectores.
+    destinos = [(os.environ["OF_EXTENSION_TESTS"], True)] if os.environ.get("OF_EXTENSION_TESTS") else []
     android = os.path.join(RAIZ, "android", "src", "test", "resources", "qr")
     for carpeta, con_ref in destinos + [(android, True)]:
         os.makedirs(carpeta, exist_ok=True)
