@@ -58,6 +58,11 @@ class AppContainer(context: Context) {
     val importer = com.tacosandtypescript.ofdownloader.imports.ImportManager(appContext, mediaVault, database)
 
     /** Descargador rápido: su propia base de datos y su propia cola, separadas de las descargas de creadores. */
+    /** Intentos y usos de las transferencias por QR (solo identificadores y contadores, nunca datos de sesión). */
+    val qrGuard = com.tacosandtypescript.ofdownloader.qrtransfer.QrTransferGuard(
+        com.tacosandtypescript.ofdownloader.qrtransfer.SharedPrefsQrRegistry(appContext),
+    )
+
     val quick = com.tacosandtypescript.ofdownloader.quick.QuickDownloadManager(
         database, mediaVault, com.tacosandtypescript.ofdownloader.quick.QuickDatabase.create(appContext),
     )

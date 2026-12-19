@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.AlertDialog
@@ -88,9 +89,11 @@ fun ConnectScreen(container: AppContainer, onDone: () -> Unit, embedded: Boolean
     var importError by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var qrMode by remember { mutableStateOf(false) }
+    var fromQr by remember { mutableStateOf(false) }
     val hasSession = info.status != SessionStatus.NONE
 
-    BackHandler(enabled = pending != null && !busy) { pending = null }
+    BackHandler(enabled = pending != null && !busy && !qrMode) { pending = null }
 
     fun verify() {
         scope.launch {
@@ -148,24 +151,32 @@ fun ConnectScreen(container: AppContainer, onDone: () -> Unit, embedded: Boolean
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        if (!embedded) ScreenHeader("Conectar cuenta", "Importa una sesión de OnlyFans desde un archivo") {
+        if (!embedded) ScreenHeader("Conectar cuenta", "Importa una sesión de OnlyFans mediante QR o desde un archivo") {
             TextButton(onClick = onDone) { Text("Cerrar") }
         }
 
         val toConfirm = pending
-        if (toConfirm != null) {
+        if (qrMode) {
+            QrImportFlow(
+                container = container,
+                onCredentials = { pending = it; fromQr = true; qrMode = false; importError = null; notice = null },
+                onCancel = { qrMode = false; notice = "Importación por QR cancelada. No se ha guardado nada y tu sesión actual sigue igual." },
+            )
+        } else if (toConfirm != null) {
             ImportPreview(
                 busy = busy,
                 replacing = hasSession,
+                fromQr = fromQr,
                 onConfirm = {
                     scope.launch {
                         busy = true
                         try {
                             withContext(Dispatchers.IO) { importer.confirm(toConfirm) }
                             pending = null
-                            notice = "Sesión guardada cifrada. Comprobando con OnlyFans…"
+                            notice = if (fromQr) "Sesión importada correctamente y guardada cifrada. Comprobando con OnlyFans…" else "Sesión guardada cifrada. Comprobando con OnlyFans…"
                             container.session.verify()
-                            notice = null
+                            notice = if (fromQr) "Sesión importada correctamente." else null
+                            fromQr = false
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (_: Exception) {
@@ -175,11 +186,11 @@ fun ConnectScreen(container: AppContainer, onDone: () -> Unit, embedded: Boolean
                         }
                     }
                 },
-                onCancel = { pending = null; notice = "Importación cancelada. No se ha guardado nada." },
+                onCancel = { pending = null; fromQr = false; notice = "Importación cancelada. No se ha guardado nada y tu sesión actual sigue igual." },
             )
         } else {
-            SessionStatusCard(info, busy, hasSession, ::verify, ::openPicker, { confirmDelete = true })
-            if (!hasSession) GuideCard(::openPicker, busy)
+            SessionStatusCard(info, busy, hasSession, ::verify, ::openPicker, { confirmDelete = true }, { importError = null; notice = null; qrMode = true })
+            if (!hasSession) GuideCard(::openPicker, busy, { importError = null; notice = null; qrMode = true })
         }
 
         importError?.let { ErrorCard("No se pudo importar el archivo", detail = it, onRetry = ::openPicker) }
@@ -224,6 +235,7 @@ private fun SessionStatusCard(
     onVerify: () -> Unit,
     onImport: () -> Unit,
     onDelete: () -> Unit,
+    onImportQr: () -> Unit,
 ) {
     PremiumCard {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -253,16 +265,23 @@ private fun SessionStatusCard(
                     )
                     AppOutlinedButton("Eliminar", onDelete, Modifier.weight(1f), enabled = !busy, danger = true)
                 }
+                AppOutlinedButton("Importar sesión mediante QR", onImportQr, Modifier.fillMaxWidth(), icon = Icons.Default.QrCodeScanner, enabled = !busy)
             }
         }
     }
 }
 
 @Composable
-private fun GuideCard(onImport: () -> Unit, busy: Boolean) {
+private fun GuideCard(onImport: () -> Unit, busy: Boolean, onImportQr: () -> Unit) {
     PremiumCard {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Importación guiada", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "La forma más sencilla: en el ordenador, la extensión OF Downloader Exporter muestra un QR cifrado y un código; aquí lo escaneas y escribes el código. Sin Internet ni Wi-Fi.",
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            AppButton("Importar sesión mediante QR", onImportQr, Modifier.fillMaxWidth(), icon = Icons.Default.QrCodeScanner, enabled = !busy)
+            Text("O con un archivo:", style = MaterialTheme.typography.titleSmall)
             listOf(
                 "Exporta la sesión con la extensión OF Downloader Exporter en tu navegador de escritorio (archivo OFBackup-auth.json).",
                 "Pasa el archivo al teléfono, por ejemplo a la carpeta Descargas.",
@@ -273,7 +292,7 @@ private fun GuideCard(onImport: () -> Unit, busy: Boolean) {
                     Text(step, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            AppButton("IMPORTAR SESIÓN", onImport, Modifier.fillMaxWidth(), icon = Icons.Default.FileOpen, enabled = !busy)
+            AppOutlinedButton("IMPORTAR SESIÓN DESDE ARCHIVO", onImport, Modifier.fillMaxWidth(), icon = Icons.Default.FileOpen, enabled = !busy)
             val context = LocalContext.current
             AppOutlinedButton("Ayuda: extensión oficial", {
                 try {
@@ -288,11 +307,11 @@ private fun GuideCard(onImport: () -> Unit, busy: Boolean) {
 }
 
 @Composable
-private fun ImportPreview(busy: Boolean, replacing: Boolean, onConfirm: () -> Unit, onCancel: () -> Unit) {
+private fun ImportPreview(busy: Boolean, replacing: Boolean, fromQr: Boolean, onConfirm: () -> Unit, onCancel: () -> Unit) {
     PremiumCard {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Confirmar importación", style = MaterialTheme.typography.titleMedium)
-            Text("Formato ofbackup-auth, versión 1: estructura válida.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(if (fromQr) "Sesión recibida por QR, descifrada y con estructura válida." else "Formato ofbackup-auth, versión 1: estructura válida.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             listOf("sess", "auth_id", "x-bc", "user_agent").forEach { field ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Palette.Success)
