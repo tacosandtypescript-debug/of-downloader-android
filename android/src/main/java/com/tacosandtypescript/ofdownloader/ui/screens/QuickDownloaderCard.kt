@@ -7,30 +7,26 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,12 +40,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.tacosandtypescript.ofdownloader.AppContainer
 import com.tacosandtypescript.ofdownloader.quick.ProviderId
 import com.tacosandtypescript.ofdownloader.quick.QuickDownloadManager
@@ -58,6 +52,7 @@ import com.tacosandtypescript.ofdownloader.quick.QuickLinks
 import com.tacosandtypescript.ofdownloader.quick.QuickStatus
 import com.tacosandtypescript.ofdownloader.ui.AppButton
 import com.tacosandtypescript.ofdownloader.ui.AppOutlinedButton
+import com.tacosandtypescript.ofdownloader.ui.PremiumCard
 import com.tacosandtypescript.ofdownloader.ui.ProgressBar
 import com.tacosandtypescript.ofdownloader.ui.StatusPill
 import com.tacosandtypescript.ofdownloader.ui.relativeTime
@@ -65,7 +60,7 @@ import com.tacosandtypescript.ofdownloader.ui.rememberReduceMotion
 import com.tacosandtypescript.ofdownloader.ui.theme.Palette
 import kotlinx.coroutines.launch
 
-/** Filas visibles en la bandeja de Inicio. El resto del historial queda guardado y se ve en la base del descargador. */
+/** Filas visibles en la bandeja de Inicio. El resto del historial queda guardado. */
 private const val TRAY_SIZE = 5
 
 /** Sustituye los títulos mientras la bóveda está bloqueada. */
@@ -74,8 +69,9 @@ private const val MASK = "•••"
 /**
  * Descargador rápido de Inicio: pegar un enlace compatible, analizarlo y guardarlo cifrado en la bóveda.
  *
- * No descarga nada hasta que el usuario pulsa «Descargar». El portapapeles solo se lee al pulsar «Pegar enlace».
- * Con la bóveda cerrada se ocultan los títulos de la bandeja.
+ * Usa los mismos componentes que el resto de Inicio (`PremiumCard`, botones de la app, filas como las de
+ * «Actividad reciente»). No descarga nada hasta que se pulsa «Descargar». El portapapeles solo se lee al
+ * pulsar «Pegar enlace». Con la bóveda cerrada se ocultan los títulos de la bandeja.
  */
 @Composable
 fun QuickDownloaderCard(container: AppContainer, vaultOpen: Boolean, modifier: Modifier = Modifier) {
@@ -126,34 +122,17 @@ fun QuickDownloaderCard(container: AppContainer, vaultOpen: Boolean, modifier: M
         }
     }
 
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, Palette.Accent.copy(alpha = 0.55f)),
-    ) {
-        Column(
-            Modifier
-                .background(Brush.verticalGradient(listOf(Palette.AccentDeep.copy(alpha = 0.22f), Color.Transparent)))
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+    PremiumCard(modifier = modifier) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(
-                    Modifier.size(40.dp).clip(CircleShape).background(Palette.Accent.copy(alpha = 0.18f)),
+                    Modifier.size(34.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Default.Link, contentDescription = null, tint = Palette.Accent)
+                    Icon(Icons.Default.Link, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                 }
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Text(
-                        "DESCARGADOR RÁPIDO",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = Palette.Accent,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                        letterSpacing = 1.sp,
-                    )
+                Column(Modifier.weight(1f)) {
+                    Text("Descargador rápido", style = MaterialTheme.typography.titleMedium)
                     Text(
                         "Pega el enlace de un vídeo y se guarda cifrado en tu bóveda.",
                         style = MaterialTheme.typography.bodySmall,
@@ -166,59 +145,45 @@ fun QuickDownloaderCard(container: AppContainer, vaultOpen: Boolean, modifier: M
                 value = input,
                 onValueChange = { input = it; message = null },
                 placeholder = { Text("Pega aquí el enlace del vídeo") },
-                leadingIcon = { Icon(Icons.Default.Link, contentDescription = null, tint = Palette.Accent) },
                 singleLine = true,
                 isError = messageIsError && message != null,
                 shape = MaterialTheme.shapes.medium,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Palette.Accent,
-                    unfocusedBorderColor = Palette.Accent.copy(alpha = 0.4f),
-                    cursorColor = Palette.Accent,
-                ),
+                trailingIcon = {
+                    if (input.isNotEmpty()) {
+                        IconButton(onClick = { input = ""; message = null }) {
+                            Icon(Icons.Default.Close, contentDescription = "Limpiar", modifier = Modifier.size(18.dp))
+                        }
+                    }
+                },
                 modifier = Modifier.fillMaxWidth(),
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                AppOutlinedButton(
-                    "Pegar enlace", { paste() }, Modifier.weight(1f), icon = Icons.Default.ContentPaste,
-                )
-                AppOutlinedButton(
-                    "Limpiar", { input = ""; message = null }, Modifier.weight(1f), icon = Icons.Default.Clear,
-                    enabled = input.isNotEmpty() || message != null,
-                )
+                AppOutlinedButton("Pegar enlace", { paste() }, Modifier.weight(1.15f), icon = Icons.Default.ContentPaste)
+                AppButton("Descargar", { submit() }, Modifier.weight(1f), icon = Icons.Default.Download, enabled = input.isNotBlank())
             }
-            AppButton("Descargar", { submit() }, Modifier.fillMaxWidth(), icon = Icons.Default.Download, enabled = input.isNotBlank())
 
             message?.let { text ->
                 Text(
                     text,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (messageIsError) Palette.Danger else Palette.Success,
+                    color = if (messageIsError) MaterialTheme.colorScheme.error else Palette.Success,
                 )
             }
+        }
 
-            Text(
-                "Bandeja",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (items.isEmpty()) {
-                Text(
-                    "Aquí aparecerán tus enlaces: en cola, analizándose, descargando o terminados.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+        if (items.isNotEmpty()) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+            items.take(TRAY_SIZE).forEachIndexed { index, item ->
+                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                QuickLinkRow(
+                    item = item,
+                    vaultOpen = vaultOpen,
+                    reduceMotion = reduceMotion,
+                    onCancel = { scope.launch { container.quick.cancel(item.id) } },
+                    onRetry = { scope.launch { container.quick.retry(item.id) } },
+                    onRemove = { scope.launch { container.quick.remove(item.id) } },
                 )
-            } else {
-                items.take(TRAY_SIZE).forEach { item ->
-                    QuickLinkRow(
-                        item = item,
-                        vaultOpen = vaultOpen,
-                        reduceMotion = reduceMotion,
-                        onCancel = { scope.launch { container.quick.cancel(item.id) } },
-                        onRetry = { scope.launch { container.quick.retry(item.id) } },
-                        onRemove = { scope.launch { container.quick.remove(item.id) } },
-                    )
-                }
             }
         }
     }
@@ -240,50 +205,57 @@ private fun QuickLinkRow(
     val alpha = if (item.status == QuickStatus.ANALYZING && !reduceMotion) pulse else 1f
     val platform = ProviderId.entries.firstOrNull { it.name == item.provider }?.label ?: item.provider
 
-    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-        Icon(Icons.Default.Movie, contentDescription = null, tint = tint, modifier = Modifier.padding(top = 2.dp).size(22.dp).alpha(alpha))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(
-                if (vaultOpen) item.title.ifBlank { "Enlace sin título" } else MASK,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                listOfNotNull(platform, item.quality.takeIf { it.isNotBlank() }, relativeTime(item.updatedAt)).joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                item.message,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (item.status == QuickStatus.ANALYZING || item.status == QuickStatus.DOWNLOADING) {
-                // Progreso determinado solo si se conoce el total; si no, indeterminado (sin porcentajes inventados).
-                val fraction = if (item.status == QuickStatus.DOWNLOADING && item.bytesTotal > 0) {
-                    (item.bytesDone.toFloat() / item.bytesTotal).coerceIn(0f, 1f)
-                } else {
-                    null
-                }
-                ProgressBar(fraction)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(
+                Modifier.size(36.dp).clip(CircleShape).background(tint.copy(alpha = 0.15f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Default.Movie, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp).alpha(alpha))
             }
-            Row {
-                when (item.status) {
-                    in QuickStatus.IN_FLIGHT -> TextButton(onClick = onCancel) { Text("Cancelar") }
-                    QuickStatus.ERROR -> {
-                        TextButton(onClick = onRetry) { Text("Reintentar") }
-                        TextButton(onClick = onRemove) { Text("Quitar") }
-                    }
-                    else -> TextButton(onClick = onRemove) { Text("Quitar") }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (vaultOpen) item.title.ifBlank { "Enlace sin título" } else MASK,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    listOfNotNull(platform, item.quality.takeIf { it.isNotBlank() }, relativeTime(item.updatedAt)).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            StatusPill(quickStatusLabel(item.status), tint)
+        }
+        Text(
+            item.message,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (item.status == QuickStatus.ANALYZING || item.status == QuickStatus.DOWNLOADING) {
+            // Progreso determinado solo si se conoce el total; si no, indeterminado (sin porcentajes inventados).
+            val fraction = if (item.status == QuickStatus.DOWNLOADING && item.bytesTotal > 0) {
+                (item.bytesDone.toFloat() / item.bytesTotal).coerceIn(0f, 1f)
+            } else {
+                null
+            }
+            ProgressBar(fraction)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            when (item.status) {
+                in QuickStatus.IN_FLIGHT -> TextButton(onClick = onCancel) { Text("Cancelar") }
+                QuickStatus.ERROR -> {
+                    TextButton(onClick = onRetry) { Text("Reintentar") }
+                    TextButton(onClick = onRemove) { Text("Quitar") }
                 }
+                else -> TextButton(onClick = onRemove) { Text("Quitar") }
             }
         }
-        StatusPill(quickStatusLabel(item.status), tint)
     }
 }
 
