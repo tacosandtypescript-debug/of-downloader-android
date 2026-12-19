@@ -76,7 +76,7 @@ def main():
             ref.append({"texto": t, "mascara": m, "version": ver, "filas": filas})
     destinos = [(os.path.join(RAIZ, "extension", "tests"), True)]
     android = os.path.join(RAIZ, "android", "src", "test", "resources", "qr")
-    for carpeta, con_ref in destinos + [(android, False)]:
+    for carpeta, con_ref in destinos + [(android, True)]:
         os.makedirs(carpeta, exist_ok=True)
         with open(os.path.join(carpeta, "transfer-vectors.json"), "w", encoding="utf-8") as f:
             json.dump(vectores, f, ensure_ascii=False, indent=1)
