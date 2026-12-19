@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,6 +42,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -179,6 +185,61 @@ private fun AppNavigationBar(route: String, onSelect: (String) -> Unit) {
     }
 }
 
+/** Riel lateral para pantallas anchas: mismas pestañas, en columna, sin quitar altura al contenido. */
+@Composable
+private fun AppNavigationRail(route: String, onSelect: (String) -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, tonalElevation = 3.dp, modifier = Modifier.fillMaxHeight().width(92.dp)) {
+        Column(
+            // Solo insets verticales y de inicio: en horizontal la barra de navegación va a un lado y no debe estrechar el riel.
+            modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)).padding(vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            TABS.forEach { tab ->
+                val selected = route == tab.route
+                val pill by animateColorAsState(
+                    if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else Color.Transparent,
+                    tween(250), label = "railPill",
+                )
+                val tint by animateColorAsState(
+                    if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    tween(250), label = "railTint",
+                )
+                val source = remember { MutableInteractionSource() }
+                Column(
+                    modifier = Modifier
+                        .width(76.dp)
+                        .clip(MaterialTheme.shapes.large)
+                        .clickable(interactionSource = source, indication = null, role = Role.Tab) { onSelect(tab.route) }
+                        .pressScale(source, 0.92f)
+                        .padding(vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        modifier = Modifier.width(60.dp).height(34.dp).clip(RoundedCornerShape(50)).background(pill),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            if (selected) tab.icon else tab.iconOff,
+                            contentDescription = tab.label,
+                            tint = tint,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                    Text(
+                        tab.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        color = tint,
+                        maxLines = 1,
+                        modifier = Modifier.padding(top = 3.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun AppRoot(container: AppContainer, activity: FragmentActivity) {
     val unlocked by container.access.appUnlocked.collectAsState()
@@ -285,18 +346,23 @@ private fun MainNavigation(container: AppContainer, activity: FragmentActivity) 
         }
     }
 
+    val wide = isWideLayout()
+    val go: (String) -> Unit = { target ->
+        navController.navigate(target) {
+            popUpTo(Routes.HOME) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+    // En pantallas anchas el riel va a la izquierda y la barra inferior desaparece; el NavHost no cambia de posición
+    // en el árbol, así que las pantallas no se reinician al girar el teléfono.
+    Row(Modifier.fillMaxSize()) {
+        if (wide && showBottomBar) AppNavigationRail(route = route, onSelect = go)
     Scaffold(
+        modifier = Modifier.weight(1f),
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            if (showBottomBar) {
-                AppNavigationBar(route = route) { target ->
-                    navController.navigate(target) {
-                        popUpTo(Routes.HOME) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                }
-            }
+            if (showBottomBar && !wide) AppNavigationBar(route = route, onSelect = go)
         },
     ) { padding ->
         NavHost(
@@ -438,5 +504,6 @@ private fun MainNavigation(container: AppContainer, activity: FragmentActivity) 
                 )
             }
         }
+    }
     }
 }

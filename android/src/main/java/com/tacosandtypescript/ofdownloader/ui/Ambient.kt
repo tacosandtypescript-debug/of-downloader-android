@@ -15,6 +15,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -242,8 +243,10 @@ fun AppAlertDialog(
         LaunchedEffect(Unit) { if (!reduce) p.animateTo(1f, tween(Motion.STD, easing = Motion.Emphasized)) }
         val accent = if (tone == DialogTone.DANGER) Palette.Danger else Palette.Accent
         val shape = RoundedCornerShape(28.dp)
+        // Ancho acotado y alto según la pantalla real: en horizontal (≈393 dp de alto) el diálogo no puede salirse.
+        val maxTextHeight = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.42f).coerceAtMost(380f).dp
         Surface(
-            modifier = modifier.graphicsLayer {
+            modifier = modifier.widthIn(max = 520.dp).graphicsLayer {
                 val v = p.value
                 alpha = v; scaleX = 0.94f + 0.06f * v; scaleY = 0.94f + 0.06f * v; translationY = (1f - v) * 28.dp.toPx()
             },
@@ -260,7 +263,7 @@ fun AppAlertDialog(
                         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalTextStyle provides MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp, fontWeight = FontWeight.SemiBold)) { title() }
                     }
                 }
-                if (text != null) Box(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
+                if (text != null) Box(Modifier.heightIn(max = maxTextHeight).verticalScroll(rememberScrollState())) {
                     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalTextStyle provides MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)) { text() }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {

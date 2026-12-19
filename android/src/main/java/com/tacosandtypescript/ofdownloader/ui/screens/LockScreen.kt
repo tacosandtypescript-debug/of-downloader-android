@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,6 +67,8 @@ import com.tacosandtypescript.ofdownloader.ui.theme.Palette
 import kotlinx.coroutines.launch
 
 private val LockBackground = Color(0xFF060608)
+/** Progreso máximo mientras el dedo arrastra la cortina; el resto se completa al soltar. */
+private const val DRAG_MAX_LIVE = 0.97f
 private val LockMuted = Color(0xFF8B8B97)
 
 /**
@@ -173,6 +176,8 @@ fun LockScreen(container: AppContainer, activity: FragmentActivity) {
     androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = LockBackground, contentColor = Color(0xFFE6E6EC)) {
     BoxWithConstraints(Modifier.fillMaxSize().background(LockBackground)) {
         val heightPx = with(androidx.compose.ui.platform.LocalDensity.current) { maxHeight.toPx() }
+        // Siempre la altura actual: el gesto de abajo se crea una vez y debe leer la altura tras girar el teléfono.
+        val currentHeightPx by rememberUpdatedState(heightPx)
         val p = progress.value
         val lightPhase by rememberAmbientPhase(16_000, fps = 15, maxRunMs = 15_000L)
 
@@ -235,7 +240,11 @@ fun LockScreen(container: AppContainer, activity: FragmentActivity) {
                             onVerticalDrag = { change, amount ->
                                 change.consume()
                                 drag += amount
-                                scope.launch { progress.snapTo((-drag / (heightPx * 0.55f)).coerceIn(0f, 1f)) }
+                                // Nunca llega a 1 mientras el dedo está abajo: al completarse, la cortina dejaba de componerse
+                                // a mitad del gesto, Compose cancelaba el arrastre y la cortina volvía a su sitio (sobre todo en horizontal).
+                                // La apertura completa se hace al soltar.
+                                val target = (-drag / (currentHeightPx * 0.55f)).coerceIn(0f, DRAG_MAX_LIVE)
+                                scope.launch { progress.snapTo(target) }
                             },
                         )
                     },

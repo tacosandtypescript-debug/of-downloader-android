@@ -1,5 +1,6 @@
 package com.tacosandtypescript.ofdownloader.ui.screens
 
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -126,40 +127,65 @@ fun PinPad(
         }
     }
 
-    Column(
-        modifier.fillMaxWidth().then(
-            if (com.tacosandtypescript.ofdownloader.BuildConfig.DEBUG) Modifier.pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
-                        if (e.type == androidx.compose.ui.input.pointer.PointerEventType.Press) {
-                            com.tacosandtypescript.ofdownloader.security.unlock.UnlockTrace.touch(e.changes[0].uptimeMillis)
-                        }
-                    }
-                }
-            } else Modifier,
-        ),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    // En horizontal el teclado no cabe a lo alto: título y puntos van a la izquierda y las teclas, más pequeñas, a la derecha.
+    val config = androidx.compose.ui.platform.LocalConfiguration.current
+    val landscape = config.screenWidthDp > config.screenHeightDp
+    val keySize = if (landscape) ((config.screenHeightDp - 110) / 4 - 10).coerceIn(44, 76).dp else KEY_SIZE
+    val keyGap = if (landscape) 10.dp else 14.dp
+    val keyFont = if (landscape) 22.sp else 28.sp
+
+    val header: @Composable () -> Unit = {
         Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
         Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
         PinStatus(pinState, error, subtitle)
         PinDots(pinState) { shake.value }
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = 8.dp)) {
-            listOf("123", "456", "789").forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                    row.forEach { digit -> KeyCircle(onPress = { press(digit) }) { Text(digit.toString(), fontSize = 28.sp, fontWeight = FontWeight.Medium) } }
+    }
+    val keypad: @Composable () -> Unit = {
+        androidx.compose.runtime.CompositionLocalProvider(LocalKeySize provides keySize) {
+            Column(verticalArrangement = Arrangement.spacedBy(keyGap), horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = if (landscape) 0.dp else 8.dp)) {
+                listOf("123", "456", "789").forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(if (landscape) 16.dp else 22.dp)) {
+                        row.forEach { digit -> KeyCircle(onPress = { press(digit) }) { Text(digit.toString(), fontSize = keyFont, fontWeight = FontWeight.Medium) } }
+                    }
                 }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                Box(Modifier.size(KEY_SIZE), contentAlignment = Alignment.Center) { leftAction?.invoke() }
-                KeyCircle(onPress = { press('0') }) { Text("0", fontSize = 28.sp, fontWeight = FontWeight.Medium) }
-                BackspaceKey(pinState) { if (!currentBusy && !submitted[0] && pinState.value.isNotEmpty()) pinState.value = pinState.value.dropLast(1) }
+                Row(horizontalArrangement = Arrangement.spacedBy(if (landscape) 16.dp else 22.dp)) {
+                    Box(Modifier.size(keySize), contentAlignment = Alignment.Center) { leftAction?.invoke() }
+                    KeyCircle(onPress = { press('0') }) { Text("0", fontSize = keyFont, fontWeight = FontWeight.Medium) }
+                    BackspaceKey(pinState) { if (!currentBusy && !submitted[0] && pinState.value.isNotEmpty()) pinState.value = pinState.value.dropLast(1) }
+                }
             }
         }
     }
+    val debugTouch = if (com.tacosandtypescript.ofdownloader.BuildConfig.DEBUG) Modifier.pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                if (e.type == androidx.compose.ui.input.pointer.PointerEventType.Press) {
+                    com.tacosandtypescript.ofdownloader.security.unlock.UnlockTrace.touch(e.changes[0].uptimeMillis)
+                }
+            }
+        }
+    } else Modifier
+
+    if (landscape) {
+        Row(
+            modifier.fillMaxWidth().then(debugTouch),
+            horizontalArrangement = Arrangement.spacedBy(48.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.widthIn(max = 320.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) { header() }
+            keypad()
+        }
+    } else {
+        Column(
+            modifier.fillMaxWidth().then(debugTouch),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) { header(); keypad() }
+    }
 }
+
+internal val LocalKeySize = androidx.compose.runtime.compositionLocalOf { 76.dp }
 
 /** El aviso de error desaparece en cuanto el usuario empieza a escribir de nuevo. */
 @Composable
@@ -209,7 +235,7 @@ private fun PinDot(filled: Boolean) {
 @Composable
 private fun BackspaceKey(pinState: State<String>, onDelete: () -> Unit) {
     Box(
-        Modifier.size(KEY_SIZE).clip(CircleShape).clickable(role = Role.Button, onClick = onDelete),
+        Modifier.size(LocalKeySize.current).clip(CircleShape).clickable(role = Role.Button, onClick = onDelete),
         contentAlignment = Alignment.Center,
     ) {
         if (pinState.value.isNotEmpty()) Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = "Borrar", modifier = Modifier.size(26.dp))
@@ -229,7 +255,7 @@ private fun KeyCircle(onPress: () -> Unit, content: @Composable () -> Unit) {
     val action by rememberUpdatedState(onPress)
     Box(
         modifier = Modifier
-            .size(KEY_SIZE)
+            .size(LocalKeySize.current)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .drawBehind { drawCircle(if (pressed) hot else base) }
             .pointerInput(Unit) {
