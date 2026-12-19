@@ -57,6 +57,11 @@ class AppContainer(context: Context) {
     val pendingImport = kotlinx.coroutines.flow.MutableStateFlow<List<android.net.Uri>?>(null)
     val importer = com.tacosandtypescript.ofdownloader.imports.ImportManager(appContext, mediaVault, database)
 
+    /** Descargador rápido: su propia base de datos y su propia cola, separadas de las descargas de creadores. */
+    val quick = com.tacosandtypescript.ofdownloader.quick.QuickDownloadManager(
+        database, mediaVault, com.tacosandtypescript.ofdownloader.quick.QuickDatabase.create(appContext),
+    )
+
     /**
      * Preparación local tras verificar el PIN: recuperar la clave de nombres, probar la cadena de claves del
      * Keystore y abrir el índice. Coste independiente del número de archivos: no recorre ni descifra medios.

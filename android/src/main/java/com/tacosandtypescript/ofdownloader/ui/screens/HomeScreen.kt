@@ -77,7 +77,7 @@ import com.tacosandtypescript.ofdownloader.ui.relativeTime
 import com.tacosandtypescript.ofdownloader.ui.theme.Palette
 import org.json.JSONObject
 
-/** Inicio: estado de la cuenta, estadísticas reales, descargas activas, accesos rápidos y actividad reciente. */
+/** Inicio: estado de la cuenta, estadísticas reales, descargador rápido, accesos rápidos y actividad reciente. */
 @Composable
 fun HomeScreen(
     container: AppContainer,
@@ -116,7 +116,6 @@ fun HomeScreen(
         freeBytes = container.gallery.freeBytes().also { ui.freeBytes = it }
     }
 
-    val active = jobs.filter { it.status == JobStatus.RUNNING || it.status == JobStatus.QUEUED || it.status == JobStatus.PAUSED }
     val completed = jobs.count { it.status == JobStatus.DONE }
     // Inicio no muestra nada privado mientras la bóveda esté bloqueada (nombres de creadores, cifras, actividad).
     var vaultOpen by remember { mutableStateOf(container.access.isGalleryUnlocked()) }
@@ -138,25 +137,7 @@ fun HomeScreen(
         }
     }
     val rightPane: @Composable ColumnScope.() -> Unit = {
-        SectionHeading("Descargas activas", if (active.isNotEmpty()) "Ver todas" else null, onDownloads)
-        if (!vaultOpen) {
-            PremiumCard {
-                EmptyStateView(
-                    Icons.Outlined.CloudDownload, if (active.isEmpty()) "Bóveda bloqueada" else "${active.size} descargas en curso",
-                    "Introduce el PIN de la bóveda en Descargas o Galería para ver los detalles.", compact = true,
-                )
-            }
-        } else if (active.isEmpty()) {
-            PremiumCard {
-                EmptyStateView(
-                    Icons.Outlined.CloudDownload, "Nada descargándose",
-                    "Abre un creador y elige qué descargar. El progreso aparecerá aquí.",
-                    actionLabel = "Ver creadores", onAction = onSubscriptions, compact = true,
-                )
-            }
-        } else {
-            active.take(3).forEach { job -> ActiveJobRow(job, onDownloads) }
-        }
+        QuickDownloaderCard(container, vaultOpen)
 
         SectionHeading("Accesos rápidos")
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
@@ -287,21 +268,6 @@ private fun QuickAction(icon: ImageVector, label: String, modifier: Modifier, on
         Row(Modifier.padding(horizontal = 14.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
             Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
-
-@Composable
-private fun ActiveJobRow(job: DownloadJobEntity, onClick: () -> Unit) {
-    PremiumCard(onClick = onClick) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(job.creatorName.ifBlank { job.creatorUsername }, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                StatusPill(statusLabel(job.status), statusColor(job.status))
-            }
-            val fraction = if (job.totalItems > 0) (job.doneItems + job.skippedItems + job.failedItems).toFloat() / job.totalItems else null
-            ProgressBar(fraction)
-            Text(job.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
