@@ -66,7 +66,7 @@ Cada función de este documento lleva una marca:
 | 🟡 **Implementado** | Existe en el código y tiene pruebas automáticas o revisión de código, pero no hay una prueba completa en el dispositivo. |
 | ⏳ **No verificado** | No se ha probado en el dispositivo. No lo des por garantizado. |
 
-Las pruebas automáticas actuales son **137 pruebas unitarias**, que pasan en la última ejecución. Cubren, entre otras cosas, el formato de la bóveda, el cálculo de PIN, el bloqueo por intentos, la selección de calidad y las reglas de importación.
+Las pruebas automáticas actuales son **173 pruebas unitarias**, que pasan en la última ejecución. Cubren, entre otras cosas, el formato de la bóveda, el cálculo de PIN, el bloqueo por intentos, la selección de calidad y las reglas de importación.
 
 ## 3. Funciones por sección
 
@@ -253,7 +253,8 @@ Verificado en el dispositivo: aviso, copia temporal y limpieza al reiniciar la a
 
 ### Sesión y red
 
-- Importas un archivo de sesión (`OFBackup-auth.json`, formato `ofbackup-auth`, versión 1) generado con una extensión de navegador aparte. La app valida su formato y lo guarda cifrado con Android Keystore. ✅ La validación se probó con archivos reales y ficticios. La confirmación final de guardado no se ha probado. ⏳
+- **Importar sesión mediante QR (sin red):** en el PC, la extensión «OF Downloader Exporter» (Chrome) muestra un QR cifrado y, aparte, un código de 12 caracteres. En la app: Ajustes → Gestionar sesión → «Importar sesión mediante QR», escaneas el QR con la cámara y escribes el código. Usa AES-256-GCM con clave derivada del código (PBKDF2-HMAC-SHA256, 600 000 iteraciones); el código nunca va dentro del QR; cada transferencia caduca a los 3 minutos, admite 5 intentos y se importa una sola vez; la app pide confirmación antes de reemplazar una sesión. No usa Wi-Fi, Internet ni servidores para transferir. ✅ Probado entre Chrome y el dispositivo de prueba. Detalles en [`docs/VINCULACION_QR_SIN_RED.md`](docs/VINCULACION_QR_SIN_RED.md).
+- Alternativa manual: importas un archivo de sesión (`OFBackup-auth.json`, formato `ofbackup-auth`, versión 1) generado con una extensión de navegador aparte. La app valida su formato y lo guarda cifrado con Android Keystore. ✅ La validación se probó con archivos reales y ficticios. La confirmación final de guardado no se ha probado. ⏳
 - La app **no pide tu contraseña** ni usa un inicio de sesión dentro de la app.
 - Las cookies y cabeceras de la sesión **solo se envían a hosts de `onlyfans.com`**.
 - Un error de red **no invalida** la sesión. Solo una respuesta 401 o 403 la marca como caducada o rechazada. 🟡
@@ -326,7 +327,7 @@ Los bytes se guardan **tal cual**: la app no recomprime, redimensiona ni convier
 
 ## 9. Instalación y compilación
 
-**No hay una APK firmada oficial.** Compila la app desde el código de esta rama.
+Puedes descargar la APK de cada versión en la sección **Releases** del repositorio (está firmada con la clave de depuración del proyecto, no con una clave de tienda), o compilarla tú desde el código.
 
 **Requisitos:**
 
@@ -351,7 +352,7 @@ adb install -r android/build/outputs/apk/debug/of-downloader-android-debug.apk
 Notas:
 
 - **No hace falta configurar ninguna credencial propia para compilar la versión de depuración.** El repositorio no contiene sesiones, cookies ni contraseñas.
-- `assembleRelease` genera una APK **sin firmar**. El proyecto no incluye configuración de firma de lanzamiento.
+- `assembleRelease` genera la APK de la Release, firmada con la clave de depuración del proyecto (no hay clave de producción propia; así se puede actualizar sin desinstalar).
 - La variante `unlockCheck` existe solo para pruebas internas del desbloqueo.
 
 ## 10. Preguntas frecuentes
@@ -360,7 +361,7 @@ Notas:
 Sí, para ver creadores, suscripciones y descargar. La galería, la bóveda y la importación desde Compartir no dependen de la sesión, así que siguen funcionando sin ella.
 
 **¿Cómo importo mi sesión?**
-Necesitas el archivo `OFBackup-auth.json` que genera la extensión de navegador. Desde Inicio, pulsa «Conectar cuenta» y después «Importar archivo», y elige el archivo. Los detalles están en [`docs/ANDROID_IMPORTACION.md`](docs/ANDROID_IMPORTACION.md).
+Lo más sencillo es el QR (ver arriba). Si prefieres el archivo: necesitas `OFBackup-auth.json`, que genera la extensión de navegador con «Guardar archivo (importación manual)». Desde Inicio, pulsa «Conectar cuenta» y después «Importar archivo», y elige el archivo. Los detalles están en [`docs/ANDROID_IMPORTACION.md`](docs/ANDROID_IMPORTACION.md).
 
 **Olvidé el PIN de inicio. ¿Cómo lo recupero?**
 No se puede. La app no guarda el PIN, solo una huella protegida. Si reinstalas la app, se pierde la bóveda, porque está en el almacenamiento privado de la app y no hay copia de seguridad.

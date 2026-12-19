@@ -1,6 +1,6 @@
 # Transferencia de sesión por QR, sin Internet ni red
 
-Estado: **arquitectura y prueba de capacidad. Todavía no hay código en la app ni en la extensión.** Todo lo que se cuenta como «medido» se ejecutó con el script [`pruebas/qr_prueba_conceptual.py`](pruebas/qr_prueba_conceptual.py), con datos sintéticos de la misma longitud que una sesión real (los valores reales nunca se usan ni se muestran).
+Estado: **implementado en la app (0.4.0) y en la extensión de Chrome (1.2.0).** El envío por Wi-Fi/red local se eliminó. Todo lo que se cuenta como «medido» se ejecutó con el script [`pruebas/qr_prueba_conceptual.py`](pruebas/qr_prueba_conceptual.py), con datos sintéticos de la misma longitud que una sesión real (los valores reales nunca se usan ni se muestran).
 
 ## 1. Idea
 
@@ -54,7 +54,7 @@ Un par de claves público/privado temporal necesita que el emisor conozca la cla
 
 ### 4.2 Ruta A (principal, un solo sentido)
 
-1. La extensión genera un código de **10 caracteres** (alfabeto sin I, L, O, U; 50 bits de entropía) con el generador criptográfico del navegador. Se muestra en pantalla, **nunca dentro del QR**.
+1. La extensión genera un código de **12 caracteres** (alfabeto sin I, L, O, U; 60 bits de entropía) con el generador criptográfico del navegador. Se muestra en pantalla, **nunca dentro del QR**.
 2. Clave de 32 bytes = **PBKDF2-HMAC-SHA256**, 600 000 iteraciones, sal aleatoria de 16 bytes (la misma exigencia que el PIN de la app).
 3. Cifrado **AES-256-GCM**, nonce aleatorio de 96 bits, cabecera como AAD.
 4. El teléfono comprueba el SHA-256 de los fragmentos **antes** de descifrar, y la etiqueta GCM después.
@@ -62,8 +62,8 @@ Un par de claves público/privado temporal necesita que el emisor conozca la cla
 
 ### 4.3 Límites (conviene conocerlos)
 
-- **Quien fotografíe el QR pero no el código** tiene un paquete cifrado. Para probar códigos tendría que ejecutar 600 000 iteraciones por intento: con 50 bits el trabajo es del orden de 10¹⁵ intentos × 600 000 iteraciones, inviable en la práctica. Si fotografía **el QR y el código a la vez**, sí puede descifrar. Por eso el código se muestra aparte y la pantalla se debe proteger como cualquier secreto.
-- **Un solo uso y caducidad:** el teléfono rechaza paquetes caducados (TTL de 120 s, con 60 s de tolerancia por diferencia de reloj) y recuerda los identificadores usados, por lo que un mismo QR no se importa dos veces ni tras 5 códigos erróneos. La extensión no puede «revocar» un QR que ya se escaneó; solo lo retira de la pantalla.
+- **Quien fotografíe el QR pero no el código** tiene un paquete cifrado. Para probar códigos tendría que ejecutar 600 000 iteraciones por intento: con 60 bits el trabajo es del orden de 10¹⁸ intentos × 600 000 iteraciones, inviable en la práctica. Si fotografía **el QR y el código a la vez**, sí puede descifrar. Por eso el código se muestra aparte y la pantalla se debe proteger como cualquier secreto.
+- **Un solo uso y caducidad:** el teléfono rechaza paquetes caducados (TTL de 180 s, con 60 s de tolerancia por diferencia de reloj) y recuerda los identificadores usados, por lo que un mismo QR no se importa dos veces ni tras 5 códigos erróneos. La extensión no puede «revocar» un QR que ya se escaneó; solo lo retira de la pantalla.
 - No hay «autenticación mutua» de red, porque no hay red que suplantar. La protección frente a un QR falso es el código: solo un paquete cifrado con el código mostrado en tu pantalla se descifra, y siempre se pide confirmación antes de importar.
 
 ### 4.4 Ruta B (opcional, solo si el PC tiene cámara)
