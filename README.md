@@ -1,5 +1,9 @@
 # OF Downloader para Android
 
+> **Descarga rápida (v0.4.0):** [of-downloader-android-v0.4.0.apk](https://github.com/tacosandtypescript-debug/of-downloader-android/releases/download/v0.4.0/of-downloader-android-v0.4.0.apk) · [Notas de la versión](https://github.com/tacosandtypescript-debug/of-downloader-android/releases/tag/v0.4.0) · Extensión de Chrome 1.2.0: [repositorio](https://github.com/tacosandtypescript-debug/of-downloader-browser-extensions) · [ZIP](https://github.com/tacosandtypescript-debug/of-downloader-browser-extensions/raw/main/artifacts/of_downloader_exporter-chrome-1.2.0.zip)
+>
+> La APK está firmada con la clave de depuración que ya usaban las versiones 0.3.x (todavía no hay firma de producción independiente); así se actualiza sin perder la bóveda.
+
 OF Downloader es una aplicación Android que guarda en una **bóveda privada cifrada** el contenido de tu propia cuenta de OnlyFans al que ya tienes acceso, y lo muestra dentro de la app, protegido con PIN.
 
 Lo que **no** hace, dicho desde el principio:
